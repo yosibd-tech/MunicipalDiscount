@@ -109,6 +109,8 @@ namespace MunicipalDiscount
 
         private void btnSave_Click(object sender, EventArgs e)
         {
+            // A ribbon button does not take the focus: commit the box being typed in.
+            Validate();
             // Validation
             if (txtValidityDate.EditValue == null ||
                 !DateTime.TryParse(txtValidityDate.EditValue.ToString(), out DateTime validityCheck))

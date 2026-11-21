@@ -16,7 +16,7 @@
 
 ## איפה הקבצים יושבים
 
-`C:\MunicipalDiscount\HelperFiles\DiscountCodes` — בסייר Windows מוצגת
+`C:\Users\User\MunicipalDiscount\HelperFiles\DiscountCodes` — בסייר Windows מוצגת
 בשם **"קודי הנחה ותעריפים"**.
 
 תיקייה מנוהלת ככל תיקיות היבוא: הנתיב שמור ב-`tbMainParameters` תחת המפתח

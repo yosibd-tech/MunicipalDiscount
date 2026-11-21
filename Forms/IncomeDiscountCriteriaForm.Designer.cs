@@ -23,6 +23,24 @@ namespace MunicipalDiscount
 
         private void InitializeComponent()
         {
+            DevExpress.Utils.SuperToolTip superToolTip1 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem1 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem1 = new DevExpress.Utils.ToolTipItem();
+            DevExpress.Utils.SuperToolTip superToolTip2 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem2 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem2 = new DevExpress.Utils.ToolTipItem();
+            DevExpress.Utils.SuperToolTip superToolTip3 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem3 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem3 = new DevExpress.Utils.ToolTipItem();
+            DevExpress.Utils.SuperToolTip superToolTip4 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem4 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem4 = new DevExpress.Utils.ToolTipItem();
+            DevExpress.Utils.SuperToolTip superToolTip5 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem5 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem5 = new DevExpress.Utils.ToolTipItem();
+            DevExpress.Utils.SuperToolTip superToolTip6 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem6 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem6 = new DevExpress.Utils.ToolTipItem();
             GridLevelNode gridLevelNode1 = new GridLevelNode();
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(IncomeDiscountCriteriaForm));
             gridControl1 = new GridControl();
@@ -37,6 +55,16 @@ namespace MunicipalDiscount
             colGridYear = new DevExpress.XtraGrid.Columns.GridColumn();
             lookupDiscountCode = new LookUpEdit();
             lblDiscountCode = new LabelControl();
+            ribbonControl = new DevExpress.XtraBars.Ribbon.RibbonControl();
+            btnNew = new DevExpress.XtraBars.BarButtonItem();
+            btnSave = new DevExpress.XtraBars.BarButtonItem();
+            btnDelete = new DevExpress.XtraBars.BarButtonItem();
+            btnRefresh = new DevExpress.XtraBars.BarButtonItem();
+            btnImportExcel = new DevExpress.XtraBars.BarButtonItem();
+            btnExportExcel = new DevExpress.XtraBars.BarButtonItem();
+            ribbonPageMain = new DevExpress.XtraBars.Ribbon.RibbonPage();
+            rpgRows = new DevExpress.XtraBars.Ribbon.RibbonPageGroup();
+            rpgExcel = new DevExpress.XtraBars.Ribbon.RibbonPageGroup();
             panelControl1 = new PanelControl();
             groupControlInputs = new GroupControl();
             txtValidityDate = new TextEdit();
@@ -51,17 +79,10 @@ namespace MunicipalDiscount
             lblFromAmount = new LabelControl();
             spinNumberOfPeople = new SpinEdit();
             lblNumberOfPeople = new LabelControl();
-            panelButtons = new PanelControl();
-            flowButtons = new FlowLayoutPanel();
-            btnSave = new SimpleButton();
-            btnNew = new SimpleButton();
-            btnDelete = new SimpleButton();
-            btnRefresh = new SimpleButton();
-            btnExportExcel = new SimpleButton();
-            btnImportExcel = new SimpleButton();
             ((System.ComponentModel.ISupportInitialize)gridControl1).BeginInit();
             ((System.ComponentModel.ISupportInitialize)gridView1).BeginInit();
             ((System.ComponentModel.ISupportInitialize)lookupDiscountCode.Properties).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)ribbonControl).BeginInit();
             ((System.ComponentModel.ISupportInitialize)panelControl1).BeginInit();
             panelControl1.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)groupControlInputs).BeginInit();
@@ -72,9 +93,6 @@ namespace MunicipalDiscount
             ((System.ComponentModel.ISupportInitialize)spinToAmount.Properties).BeginInit();
             ((System.ComponentModel.ISupportInitialize)spinFromAmount.Properties).BeginInit();
             ((System.ComponentModel.ISupportInitialize)spinNumberOfPeople.Properties).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)panelButtons).BeginInit();
-            panelButtons.SuspendLayout();
-            flowButtons.SuspendLayout();
             SuspendLayout();
             // 
             // gridControl1
@@ -82,10 +100,10 @@ namespace MunicipalDiscount
             gridControl1.Dock = DockStyle.Fill;
             gridLevelNode1.RelationName = "Level1";
             gridControl1.LevelTree.Nodes.AddRange(new GridLevelNode[] { gridLevelNode1 });
-            gridControl1.Location = new Point(0, 142);
+            gridControl1.Location = new Point(0, 264);
             gridControl1.MainView = gridView1;
             gridControl1.Name = "gridControl1";
-            gridControl1.Size = new Size(900, 376);
+            gridControl1.Size = new Size(900, 358);
             gridControl1.TabIndex = 0;
             gridControl1.ViewCollection.AddRange(new DevExpress.XtraGrid.Views.Base.BaseView[] { gridView1 });
             // 
@@ -235,11 +253,135 @@ namespace MunicipalDiscount
             lblDiscountCode.TabIndex = 10;
             lblDiscountCode.Text = "קוד הנחה:";
             // 
+            // ribbonControl
+            // 
+            ribbonControl.AllowMinimizeRibbon = false;
+            ribbonControl.ExpandCollapseItem.Id = 0;
+            ribbonControl.Items.AddRange(new DevExpress.XtraBars.BarItem[] { ribbonControl.ExpandCollapseItem, btnNew, btnSave, btnDelete, btnRefresh, btnImportExcel, btnExportExcel });
+            ribbonControl.Location = new Point(0, 0);
+            ribbonControl.MaxItemId = 7;
+            ribbonControl.Name = "ribbonControl";
+            ribbonControl.Pages.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPage[] { ribbonPageMain });
+            ribbonControl.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonControlStyle.Office2019;
+            ribbonControl.RightToLeft = RightToLeft.Yes;
+            ribbonControl.ShowApplicationButton = DevExpress.Utils.DefaultBoolean.False;
+            ribbonControl.ShowDisplayOptionsMenuButton = DevExpress.Utils.DefaultBoolean.False;
+            ribbonControl.ShowExpandCollapseButton = DevExpress.Utils.DefaultBoolean.False;
+            ribbonControl.ShowPageHeadersMode = DevExpress.XtraBars.Ribbon.ShowPageHeadersMode.Hide;
+            ribbonControl.ShowQatLocationSelector = false;
+            ribbonControl.ShowToolbarCustomizeItem = false;
+            ribbonControl.Size = new Size(900, 122);
+            ribbonControl.Toolbar.ShowCustomizeItem = false;
+            ribbonControl.ToolbarLocation = DevExpress.XtraBars.Ribbon.RibbonQuickAccessToolbarLocation.Hidden;
+            // 
+            // btnNew
+            // 
+            btnNew.Caption = "חדש";
+            btnNew.Id = 1;
+            btnNew.Name = "btnNew";
+            toolTipTitleItem1.Text = "חדש";
+            toolTipItem1.Text = "ניקוי השדות לקריטריון חדש.";
+            superToolTip1.Items.Add(toolTipTitleItem1);
+            superToolTip1.Items.Add(toolTipItem1);
+            btnNew.SuperTip = superToolTip1;
+            btnNew.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
+            btnNew.ItemClick += btnNew_Click;
+            // 
+            // btnSave
+            // 
+            btnSave.Caption = "שמור";
+            btnSave.Id = 2;
+            btnSave.Name = "btnSave";
+            toolTipTitleItem2.Text = "שמור";
+            toolTipItem2.Text = "שמירת הקריטריון.";
+            superToolTip2.Items.Add(toolTipTitleItem2);
+            superToolTip2.Items.Add(toolTipItem2);
+            btnSave.SuperTip = superToolTip2;
+            btnSave.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
+            btnSave.ItemClick += btnSave_Click;
+            // 
+            // btnDelete
+            // 
+            btnDelete.Caption = "מחק";
+            btnDelete.Id = 3;
+            btnDelete.Name = "btnDelete";
+            toolTipTitleItem3.Text = "מחק";
+            toolTipItem3.Text = "מחיקת הקריטריון הנבחר.";
+            superToolTip3.Items.Add(toolTipTitleItem3);
+            superToolTip3.Items.Add(toolTipItem3);
+            btnDelete.SuperTip = superToolTip3;
+            btnDelete.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
+            btnDelete.ItemClick += btnDelete_Click;
+            // 
+            // btnRefresh
+            // 
+            btnRefresh.Caption = "רענן";
+            btnRefresh.Id = 4;
+            btnRefresh.Name = "btnRefresh";
+            toolTipTitleItem4.Text = "רענן";
+            toolTipItem4.Text = "טעינת הקריטריונים מחדש מהמאגר.";
+            superToolTip4.Items.Add(toolTipTitleItem4);
+            superToolTip4.Items.Add(toolTipItem4);
+            btnRefresh.SuperTip = superToolTip4;
+            btnRefresh.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
+            btnRefresh.ItemClick += btnRefresh_Click;
+            // 
+            // btnImportExcel
+            // 
+            btnImportExcel.Caption = "קליטה מאקסל";
+            btnImportExcel.Id = 5;
+            btnImportExcel.Name = "btnImportExcel";
+            toolTipTitleItem5.Text = "קליטה מאקסל";
+            toolTipItem5.Text = "קליטת הקריטריונים מחוברת אקסל.";
+            superToolTip5.Items.Add(toolTipTitleItem5);
+            superToolTip5.Items.Add(toolTipItem5);
+            btnImportExcel.SuperTip = superToolTip5;
+            btnImportExcel.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
+            btnImportExcel.ItemClick += btnImportExcel_Click;
+            // 
+            // btnExportExcel
+            // 
+            btnExportExcel.Caption = "ייצוא לאקסל";
+            btnExportExcel.Id = 6;
+            btnExportExcel.Name = "btnExportExcel";
+            toolTipTitleItem6.Text = "ייצוא לאקסל";
+            toolTipItem6.Text = "ייצוא הקריטריונים לחוברת אקסל.";
+            superToolTip6.Items.Add(toolTipTitleItem6);
+            superToolTip6.Items.Add(toolTipItem6);
+            btnExportExcel.SuperTip = superToolTip6;
+            btnExportExcel.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
+            btnExportExcel.ItemClick += btnExportExcel_Click;
+            // 
+            // ribbonPageMain
+            // 
+            ribbonPageMain.Groups.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPageGroup[] { rpgRows, rpgExcel });
+            ribbonPageMain.Name = "ribbonPageMain";
+            ribbonPageMain.Text = "פעולות";
+            // 
+            // rpgRows
+            // 
+            rpgRows.AllowTextClipping = false;
+            rpgRows.CaptionButtonVisible = DevExpress.Utils.DefaultBoolean.False;
+            rpgRows.ItemLinks.Add(btnNew);
+            rpgRows.ItemLinks.Add(btnSave, true);
+            rpgRows.ItemLinks.Add(btnDelete, true);
+            rpgRows.ItemLinks.Add(btnRefresh, true);
+            rpgRows.Name = "rpgRows";
+            // 
+            // rpgExcel
+            // 
+            rpgExcel.AllowTextClipping = false;
+            rpgExcel.CaptionButtonVisible = DevExpress.Utils.DefaultBoolean.False;
+            rpgExcel.ItemLinks.Add(btnImportExcel);
+            rpgExcel.ItemLinks.Add(btnExportExcel, true);
+            rpgExcel.Name = "rpgExcel";
+            rpgExcel.Text = "יצוא ויבוא נתונים באמצעות אקסל";
+            // 
             // panelControl1
             // 
             panelControl1.Controls.Add(groupControlInputs);
             panelControl1.Dock = DockStyle.Top;
-            panelControl1.Location = new Point(0, 0);
+            panelControl1.Location = new Point(0, 122);
             panelControl1.Name = "panelControl1";
             panelControl1.Size = new Size(900, 142);
             panelControl1.TabIndex = 1;
@@ -444,100 +586,14 @@ namespace MunicipalDiscount
             lblNumberOfPeople.TabIndex = 0;
             lblNumberOfPeople.Text = "מספר נפשות:";
             // 
-            // panelButtons
-            // 
-            panelButtons.Controls.Add(flowButtons);
-            panelButtons.Dock = DockStyle.Bottom;
-            panelButtons.Location = new Point(0, 518);
-            panelButtons.Name = "panelButtons";
-            panelButtons.Size = new Size(900, 62);
-            panelButtons.TabIndex = 2;
-            // 
-            // flowButtons
-            // 
-            flowButtons.Controls.Add(btnSave);
-            flowButtons.Controls.Add(btnNew);
-            flowButtons.Controls.Add(btnDelete);
-            flowButtons.Controls.Add(btnRefresh);
-            flowButtons.Controls.Add(btnExportExcel);
-            flowButtons.Controls.Add(btnImportExcel);
-            flowButtons.Dock = DockStyle.Bottom;
-            flowButtons.FlowDirection = FlowDirection.RightToLeft;
-            flowButtons.Location = new Point(2, 3);
-            flowButtons.Name = "flowButtons";
-            flowButtons.Padding = new Padding(8, 6, 8, 6);
-            flowButtons.Size = new Size(896, 57);
-            flowButtons.TabIndex = 0;
-            flowButtons.WrapContents = false;
-            // 
-            // btnSave
-            // 
-            btnSave.Location = new Point(12, 9);
-            btnSave.Margin = new Padding(4, 3, 4, 3);
-            btnSave.Name = "btnSave";
-            btnSave.Size = new Size(90, 35);
-            btnSave.TabIndex = 10;
-            btnSave.Text = "שמור";
-            btnSave.Click += btnSave_Click;
-            // 
-            // btnNew
-            // 
-            btnNew.Location = new Point(110, 9);
-            btnNew.Margin = new Padding(4, 3, 4, 3);
-            btnNew.Name = "btnNew";
-            btnNew.Size = new Size(90, 35);
-            btnNew.TabIndex = 12;
-            btnNew.Text = "חדש";
-            btnNew.Click += btnNew_Click;
-            // 
-            // btnDelete
-            // 
-            btnDelete.Location = new Point(208, 9);
-            btnDelete.Margin = new Padding(4, 3, 4, 3);
-            btnDelete.Name = "btnDelete";
-            btnDelete.Size = new Size(90, 35);
-            btnDelete.TabIndex = 11;
-            btnDelete.Text = "מחק";
-            btnDelete.Click += btnDelete_Click;
-            // 
-            // btnRefresh
-            // 
-            btnRefresh.Location = new Point(306, 9);
-            btnRefresh.Margin = new Padding(4, 3, 4, 3);
-            btnRefresh.Name = "btnRefresh";
-            btnRefresh.Size = new Size(90, 35);
-            btnRefresh.TabIndex = 13;
-            btnRefresh.Text = "רענן";
-            btnRefresh.Click += btnRefresh_Click;
-            // 
-            // btnExportExcel
-            // 
-            btnExportExcel.Location = new Point(404, 9);
-            btnExportExcel.Margin = new Padding(4, 3, 4, 3);
-            btnExportExcel.Name = "btnExportExcel";
-            btnExportExcel.Size = new Size(120, 30);
-            btnExportExcel.TabIndex = 4;
-            btnExportExcel.Text = "ייצוא לאקסל";
-            btnExportExcel.Click += btnExportExcel_Click;
-            // 
-            // btnImportExcel
-            // 
-            btnImportExcel.Location = new Point(532, 9);
-            btnImportExcel.Margin = new Padding(4, 3, 4, 3);
-            btnImportExcel.Name = "btnImportExcel";
-            btnImportExcel.Size = new Size(120, 30);
-            btnImportExcel.TabIndex = 5;
-            btnImportExcel.Text = "קליטה מאקסל";
-            btnImportExcel.Click += btnImportExcel_Click;
-            // 
             // IncomeDiscountCriteriaForm
             // 
             AutoScaleDimensions = new SizeF(7F, 16F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(900, 580);
+            ClientSize = new Size(900, 622);
             Controls.Add(gridControl1);
-            Controls.Add(panelButtons);
             Controls.Add(panelControl1);
+            Controls.Add(ribbonControl);
             IconOptions.SvgImage = (DevExpress.Utils.Svg.SvgImage)resources.GetObject("IncomeDiscountCriteriaForm.IconOptions.SvgImage");
             Name = "IncomeDiscountCriteriaForm";
             RightToLeft = RightToLeft.Yes;
@@ -547,6 +603,7 @@ namespace MunicipalDiscount
             ((System.ComponentModel.ISupportInitialize)gridControl1).EndInit();
             ((System.ComponentModel.ISupportInitialize)gridView1).EndInit();
             ((System.ComponentModel.ISupportInitialize)lookupDiscountCode.Properties).EndInit();
+            ((System.ComponentModel.ISupportInitialize)ribbonControl).EndInit();
             ((System.ComponentModel.ISupportInitialize)panelControl1).EndInit();
             panelControl1.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)groupControlInputs).EndInit();
@@ -558,10 +615,8 @@ namespace MunicipalDiscount
             ((System.ComponentModel.ISupportInitialize)spinToAmount.Properties).EndInit();
             ((System.ComponentModel.ISupportInitialize)spinFromAmount.Properties).EndInit();
             ((System.ComponentModel.ISupportInitialize)spinNumberOfPeople.Properties).EndInit();
-            ((System.ComponentModel.ISupportInitialize)panelButtons).EndInit();
-            panelButtons.ResumeLayout(false);
-            flowButtons.ResumeLayout(false);
             ResumeLayout(false);
+            PerformLayout();
         }
 
         #endregion
@@ -575,11 +630,17 @@ namespace MunicipalDiscount
         private DevExpress.XtraGrid.Columns.GridColumn colDiscountRate;
         private DevExpress.XtraGrid.Columns.GridColumn colGridValidityDate;
         private DevExpress.XtraGrid.Columns.GridColumn colGridYear;
+        private DevExpress.XtraBars.Ribbon.RibbonControl ribbonControl;
+        private DevExpress.XtraBars.Ribbon.RibbonPage ribbonPageMain;
+        private DevExpress.XtraBars.Ribbon.RibbonPageGroup rpgRows;
+        private DevExpress.XtraBars.Ribbon.RibbonPageGroup rpgExcel;
+        private DevExpress.XtraBars.BarButtonItem btnNew;
+        private DevExpress.XtraBars.BarButtonItem btnSave;
+        private DevExpress.XtraBars.BarButtonItem btnDelete;
+        private DevExpress.XtraBars.BarButtonItem btnRefresh;
+        private DevExpress.XtraBars.BarButtonItem btnImportExcel;
+        private DevExpress.XtraBars.BarButtonItem btnExportExcel;
         private DevExpress.XtraEditors.PanelControl panelControl1;
-        private DevExpress.XtraEditors.PanelControl panelButtons;
-        private DevExpress.XtraEditors.SimpleButton btnExportExcel;
-        private DevExpress.XtraEditors.SimpleButton btnImportExcel;
-        private System.Windows.Forms.FlowLayoutPanel flowButtons;
         private DevExpress.XtraEditors.LabelControl lblValidityDate;
         private DevExpress.XtraEditors.TextEdit txtValidityDate;
         private DevExpress.XtraEditors.GroupControl groupControlInputs;
@@ -602,10 +663,5 @@ namespace MunicipalDiscount
         private DevExpress.XtraEditors.SpinEdit spinDiscountRate;
         private DevExpress.XtraEditors.SpinEdit spinYear;
 
-        // Buttons
-        private DevExpress.XtraEditors.SimpleButton btnSave;
-        private DevExpress.XtraEditors.SimpleButton btnDelete;
-        private DevExpress.XtraEditors.SimpleButton btnRefresh;
-        private SimpleButton btnNew;
     }
 }

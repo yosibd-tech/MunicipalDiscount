@@ -1,6 +1,8 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data;
+using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 using DevExpress.XtraEditors;
 using DevExpress.XtraGrid.Views.Base;
@@ -68,10 +70,57 @@ namespace MunicipalDiscount
             ConfigureDateMask(repositoryItemRequestDate);
             ConfigureDateMask(repositoryItemSavedDate);
 
+            BuildCodeFilter();
+
             IconOptions.SvgImage = AppIcons.OpenYear;
             IconOptions.SvgImageSize = new System.Drawing.Size(32, 32);
             IconOptions.ShowIcon = true;
+
+            // תא התאריך תמיד פתוח להקלדה — בשתי הרשתות, בכל כניסה לרשת
+            // ובכל מעבר שורה ברשת התחתונה.
+            gridControl.Enter += (s, e) => OpenDateEditor(gridView);
+            gridSaved.Enter += (s, e) => OpenDateEditor(gridViewSaved);
+            gridViewSaved.FocusedRowChanged += (s, e) =>
+            {
+                if (gridSaved.ContainsFocus) OpenDateEditor(gridViewSaved);
+            };
         }
+
+        /// <summary>
+        /// ה-ShowEditor שב-LoadData רץ לפני שהטופס מוצג, כשלרשת עוד אין
+        /// מיקוד, ולכן לא נפתח בו עורך. כאן הרשת כבר על המסך.
+        /// </summary>
+        protected override void OnShown(EventArgs e)
+        {
+            base.OnShown(e);
+            gridControl.Focus();
+            OpenDateEditor(gridView);
+        }
+
+        /// <summary>פותח את תא התאריך של השורה הממוקדת בעריכה.</summary>
+        private void OpenDateEditor(DevExpress.XtraGrid.Views.Grid.GridView view)
+        {
+            // ShowEditor moves focus, and a focus change can land back here
+            // (the grid's Enter, the code list closing). Without this guard that
+            // round trip never ended — StackOverflowException in ShowEditor.
+            if (openingEditor) return;
+            if (view.RowCount == 0) return;
+
+            openingEditor = true;
+            try
+            {
+                if (view.FocusedRowHandle < 0) view.FocusedRowHandle = 0;
+
+                view.FocusedColumn = view.Columns["RequestDate"];
+                view.ShowEditor();
+            }
+            finally
+            {
+                openingEditor = false;
+            }
+        }
+
+        private bool openingEditor;
 
         /// <summary>
         /// הנתונים נטענים בפתיחת הטופס ולא בקונסטרוקטור: הדיזיינר בונה את הטופס
@@ -113,6 +162,8 @@ namespace MunicipalDiscount
             table.Columns.Add("ClientNumber", typeof(string));
             table.Columns.Add("ClientName", typeof(string));
             table.Columns.Add("RequestDate", typeof(DateTime));
+            table.Columns.Add("Code", typeof(int));
+            table.Columns.Add("CodeName", typeof(string));
             return table;
         }
 
@@ -131,17 +182,35 @@ namespace MunicipalDiscount
             {
                 // One year at a time. Without the filter the same citizen appears
                 // once per year with nothing to tell the rows apart.
-                const string sql = @"
+                LoadCodes();
+
+                // Only the codes ticked in the code list — the ones that need a
+                // date. Nothing ticked means every code.
+                var codes = SelectedCodes();
+                string codeFilter = codes.Count == 0 ? "" :
+                    "AND (" +
+                    (codes.Any(c => c != NoCode)
+                        ? $"r.MunicipalDiscountCode IN ({string.Join(",", codes.Where(c => c != NoCode))})"
+                        : "1 = 0") +
+                    (codes.Contains(NoCode) ? " OR r.MunicipalDiscountCode IS NULL" : "") +
+                    ")";
+
+                string sql = $@"
                     SELECT r.ID,
                            y.Area,
                            c.ClientNumber,
                            c.ClientName,
-                           r.RequestDate
+                           r.RequestDate,
+                           r.MunicipalDiscountCode AS Code,
+                           COALESCE((SELECT TOP 1 d.DiscountName FROM tbDiscountsCodes d
+                                     WHERE d.MunicipalDiscountCode = r.MunicipalDiscountCode),
+                                    r.MunicipalDiscountCodeName) AS CodeName
                     FROM   tbDiscountRequests r
                     INNER  JOIN tbYearlyDiscounts y ON y.ID = r.YearlyDiscountId
                     INNER  JOIN tbClients        c ON c.ID = y.ClientId
                     WHERE  r.RequestDate IS NULL
                       AND  y.Year_ = @year
+                      {codeFilter}
                     ORDER  BY CASE WHEN y.Area IS NULL THEN 1 ELSE 0 END,
                               y.Area DESC, c.ClientNumber";
 
@@ -174,8 +243,7 @@ namespace MunicipalDiscount
 
                     gridView.FocusedRowHandle = first;
                     gridView.MakeRowVisible(first);
-                    gridView.FocusedColumn = colRequestDate;
-                    gridView.ShowEditor();
+                    OpenDateEditor(gridView);
                 }
             }
             catch (Exception ex)
@@ -187,7 +255,9 @@ namespace MunicipalDiscount
 
         private void UpdateCount()
         {
-            string text = $"בקשות ללא תאריך: {dt.Rows.Count}";
+            string text = SelectedCodes().Count == 0
+                ? $"בקשות ללא תאריך: {dt.Rows.Count}"
+                : $"בקשות ללא תאריך בקודים שנבחרו: {dt.Rows.Count}";
             if (dtSaved.Rows.Count > 0)
                 text += unsavedChanges
                     ? $"   |   שורות שהוקלדו: {dtSaved.Rows.Count} — יש שינויים שלא נשמרו"
@@ -245,7 +315,7 @@ namespace MunicipalDiscount
             if (row.RowState == DataRowState.Detached || row.Table != dt) return;
 
             dtSaved.Rows.Add(row["ID"], row["Area"], row["ClientNumber"],
-                row["ClientName"], row["RequestDate"]);
+                row["ClientName"], row["RequestDate"], row["Code"], row["CodeName"]);
             dt.Rows.Remove(row);
 
             UpdateCount();
@@ -255,6 +325,13 @@ namespace MunicipalDiscount
             {
                 gridView.FocusedColumn = colRequestDate;
                 gridView.ShowEditor();
+            }
+            else
+            {
+                // הרשימה התרוקנה — עוברים לשורה שהוקלדה אחרונה, פתוחה לתיקון
+                gridViewSaved.FocusedRowHandle = gridViewSaved.RowCount - 1;
+                gridSaved.Focus();
+                OpenDateEditor(gridViewSaved);
             }
         }
 
@@ -327,6 +404,20 @@ namespace MunicipalDiscount
             view.UpdateCurrentRow();
             e.Handled = true;
 
+            // ברשימת העבודה שורה שקיבלה תאריך יורדת מיד לרשת התחתונה — גם
+            // כשהיא האחרונה ברשימה. בלי זה Enter על השורה האחרונה לא עשה דבר,
+            // כי אין שורה הבאה לעבור אליה, והמסך נראה תקוע.
+            if (view == gridView)
+            {
+                DataRow row = view.GetFocusedDataRow();
+                if (row != null && row["RequestDate"] != DBNull.Value)
+                {
+                    view.CloseEditor();
+                    BeginInvoke(new Action(() => MoveDown(row)));
+                    return;
+                }
+            }
+
             if (view.FocusedRowHandle < view.RowCount - 1)
                 view.FocusedRowHandle++;
         }
@@ -364,6 +455,141 @@ namespace MunicipalDiscount
             e.Handled = true;
         }
 
+        // ── בחירת קודי הנחה ──────────────────────────────────────────────
+        //    User, 2026-11-14: only some discount codes need a request date
+        //    (the income-test ones). The worker ticks those codes and the
+        //    worklist shows only their requests. The choice is kept per user on
+        //    this computer, so the screen opens on it next time.
+
+        /// <summary>ערך ברשימה לבקשות שאין להן קוד הנחה.</summary>
+        private const int NoCode = -1;
+
+        private static readonly string CodesFilePath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "MunicipalDiscount", "RequestDateCodes.txt");
+
+        /// <summary>הקודים שסומנו — נשמרים גם כשאין להם כרגע בקשות ברשימה.</summary>
+        private HashSet<int> checkedCodes = new HashSet<int>();
+
+        /// <summary>true בזמן בניית הרשימה מחדש, כדי שלא תיטען הרשת פעמיים.</summary>
+        private bool rebuildingCodes;
+
+        /// <summary>
+        /// The selector itself (cmbCodes) and the code columns are in the
+        /// designer; here only the ticks kept from last time are read back.
+        /// </summary>
+        private void BuildCodeFilter()
+        {
+            checkedCodes = ReadCheckedCodes();
+        }
+
+        // Reload when the drop-down closes, not on every tick inside it —
+        // and only after it has finished closing (BeginInvoke): reloading
+        // from inside Closed opened the date cell, the focus change closed
+        // the list again, Closed fired again ... until the stack overflowed.
+        private void cmbCodes_Closed(object sender, DevExpress.XtraEditors.Controls.ClosedEventArgs e)
+        {
+            if (rebuildingCodes) return;
+            var chosen = new HashSet<int>(cmbCodes.Properties.Items
+                .Cast<DevExpress.XtraEditors.Controls.CheckedListBoxItem>()
+                .Where(i => i.CheckState == CheckState.Checked)
+                .Select(i => (int)i.Value));
+            if (chosen.SetEquals(checkedCodes)) return;   // nothing changed
+
+            checkedCodes = chosen;
+            WriteCheckedCodes(checkedCodes);
+            BeginInvoke(new Action(LoadData));
+        }
+
+        /// <summary>
+        /// The codes of the year's requests that still have no date, each with
+        /// its name and how many are waiting. Rebuilt on every load so the counts
+        /// follow the work; ticks are restored from <see cref="checkedCodes"/>.
+        /// </summary>
+        private void LoadCodes()
+        {
+            if (cmbCodes is null) return;
+
+            const string sql = @"
+                SELECT ISNULL(r.MunicipalDiscountCode, -1) AS Code,
+                       COALESCE(MAX(d.DiscountName), MAX(r.MunicipalDiscountCodeName)) AS Name,
+                       COUNT(*) AS Waiting
+                FROM   tbDiscountRequests r
+                INNER  JOIN tbYearlyDiscounts y ON y.ID = r.YearlyDiscountId
+                OUTER  APPLY (SELECT TOP 1 dc.DiscountName FROM tbDiscountsCodes dc
+                              WHERE dc.MunicipalDiscountCode = r.MunicipalDiscountCode) d
+                WHERE  r.RequestDate IS NULL
+                  AND  y.Year_ = @year
+                GROUP  BY ISNULL(r.MunicipalDiscountCode, -1)
+                ORDER  BY Code";
+
+            var rows = new List<(int code, string name, int waiting)>();
+            using (var con = new SqlConnection(connectionString))
+            using (var cmd = new SqlCommand(sql, con))
+            {
+                cmd.Parameters.Add("@year", SqlDbType.Int).Value = year;
+                con.Open();
+                using var reader = cmd.ExecuteReader();
+                while (reader.Read())
+                    rows.Add((reader.GetInt32(0),
+                              reader.IsDBNull(1) ? "" : reader.GetString(1),
+                              reader.GetInt32(2)));
+            }
+
+            // A ticked code with nothing left to date still stays ticked, and
+            // stays in the list (with 0), so the choice is visible and kept.
+            foreach (int code in checkedCodes)
+                if (!rows.Any(r => r.code == code))
+                    rows.Add((code, "", 0));
+
+            rebuildingCodes = true;
+            try
+            {
+                cmbCodes.Properties.Items.BeginUpdate();
+                cmbCodes.Properties.Items.Clear();
+                foreach (var (code, name, waiting) in rows.OrderBy(r => r.code))
+                {
+                    string text = code == NoCode
+                        ? $"ללא קוד ({waiting:N0})"
+                        : $"{code} — {name} ({waiting:N0})";
+                    cmbCodes.Properties.Items.Add(code, text,
+                        checkedCodes.Contains(code) ? CheckState.Checked : CheckState.Unchecked, true);
+                }
+                cmbCodes.Properties.Items.EndUpdate();
+                cmbCodes.RefreshEditValue();
+            }
+            finally
+            {
+                rebuildingCodes = false;
+            }
+        }
+
+        private List<int> SelectedCodes() => checkedCodes.ToList();
+
+        private static HashSet<int> ReadCheckedCodes()
+        {
+            try
+            {
+                if (!File.Exists(CodesFilePath)) return new HashSet<int>();
+                return new HashSet<int>(File.ReadAllText(CodesFilePath)
+                    .Split(',', StringSplitOptions.RemoveEmptyEntries)
+                    .Select(t => int.TryParse(t.Trim(), out int n) ? (int?)n : null)
+                    .Where(n => n.HasValue)
+                    .Select(n => n!.Value));
+            }
+            catch { return new HashSet<int>(); }   // a lost choice is not worth an error
+        }
+
+        private static void WriteCheckedCodes(HashSet<int> codes)
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(CodesFilePath)!);
+                File.WriteAllText(CodesFilePath, string.Join(",", codes.OrderBy(c => c)));
+            }
+            catch { /* the filter still works for this session */ }
+        }
+
         // ── שמירה ────────────────────────────────────────────────────────
         //    כפתור אחד, ומה שהוא שומר הוא כל השורות שברשת התחתונה — גם הקלדה
         //    חדשה וגם תיקון לשורה שכבר נשמרה. תאריך שרוקן שם הוא ביטול:
@@ -382,7 +608,7 @@ namespace MunicipalDiscount
                 if (row["RequestDate"] != DBNull.Value)
                 {
                     dtSaved.Rows.Add(row["ID"], row["Area"], row["ClientNumber"],
-                        row["ClientName"], row["RequestDate"]);
+                        row["ClientName"], row["RequestDate"], row["Code"], row["CodeName"]);
                     dt.Rows.Remove(row);
                 }
             }

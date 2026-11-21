@@ -202,6 +202,34 @@ namespace MunicipalDiscount.Classes
         }
 
         /// <summary>
+        /// האם כבר קיימת לנכס הזה בקשה בקוד הזה שעובד טיפל בה.
+        ///
+        /// Re-importing a year deletes only untouched rows
+        /// (LoadUntouchedImportedRequests / DeleteRequests), so a row a worker
+        /// has decided survives. Without this check the file's line for that same asset and
+        /// code is inserted beside it and the citizen ends up with the discount
+        /// twice. The test is the exact opposite of the delete's condition.
+        /// </summary>
+        public static bool HasWorkedRequest(SqlConnection conn, SqlTransaction? tx,
+            int yearlyDiscountId, int? municipalDiscountCode)
+        {
+            using (var find = new SqlCommand(@"
+                SELECT CASE WHEN EXISTS (
+                    SELECT 1 FROM tbDiscountRequests
+                    WHERE  YearlyDiscountId = @yearlyId
+                      AND  ISNULL(MunicipalDiscountCode, 0) = @code
+                      AND  NOT (EntitledDiscountPercent IS NULL
+                                AND ComputedDiscount IS NULL
+                                AND Status = 0))
+                THEN 1 ELSE 0 END", conn, tx))
+            {
+                find.Parameters.Add("@yearlyId", SqlDbType.Int).Value = yearlyDiscountId;
+                find.Parameters.Add("@code", SqlDbType.Int).Value = municipalDiscountCode ?? 0;
+                return Convert.ToInt32(find.ExecuteScalar()) == 1;
+            }
+        }
+
+        /// <summary>
         /// שומר החלטת זכאות של עובד על גבי בקשת ההנחה של אותה שנה.
         ///
         /// A citizen's request row normally arrives from the import — the line
@@ -302,15 +330,19 @@ namespace MunicipalDiscount.Classes
             }
         }
 
+        /// <summary>A request row as the import wrote it and no worker has touched.</summary>
+        public record ImportedRequest(int Id, int Code, decimal? Amount);
+
         /// <summary>
-        /// מוחק בקשות שנקלטו מקובץ ואיש לא נגע בהן, לפני קליטה חוזרת של אותה שנה.
+        /// בקשות שנקלטו מקובץ ואיש לא החליט בהן, לפי שורת השנה (לקוח+נכס) —
+        /// לקליטה חוזרת של אותה שנה.
         ///
-        /// This is what replaced the TRUNCATE. The old import emptied the whole
-        /// table because nothing identified a row, so re-running a file would
-        /// have doubled every citizen. Now only rows that are purely imported —
-        /// no request date, no decided percent, no computed amount, not
-        /// approved — are cleared, so re-importing a corrected file cannot
-        /// destroy a worker's decision.
+        /// The re-import compares them with the file per client+asset: an asset
+        /// whose codes and amounts are the same keeps its rows untouched (with
+        /// the request date the movements import or a worker gave them); a
+        /// changed asset, or one gone from the file, has them deleted
+        /// (DeleteRequests). Rows a worker decided are not in this list at all,
+        /// so a re-import cannot destroy a decision.
         /// </summary>
         // RequestDate is deliberately NOT part of this test.
         //
@@ -320,11 +352,16 @@ namespace MunicipalDiscount.Classes
         // next discounts import could not clear it and inserted a second copy
         // instead - 2026 reached 9,730 rows for 5,009 real requests that way.
         // A worker's decision is Status / EntitledDiscountPercent /
-        // ComputedDiscount, and those three still protect it.
-        public static int DeleteUntouchedImportedRequests(SqlConnection conn, SqlTransaction? tx, int year)
+        // ComputedDiscount, and those three still protect it. The date is now
+        // kept another way: an unchanged asset's rows are not deleted at all.
+        public static Dictionary<int, List<ImportedRequest>> LoadUntouchedImportedRequests(
+            SqlConnection conn, SqlTransaction? tx, int year)
         {
-            using (var delete = new SqlCommand(@"
-                DELETE r
+            var byYearRow = new Dictionary<int, List<ImportedRequest>>();
+            using (var read = new SqlCommand(@"
+                SELECT r.ID, r.YearlyDiscountId,
+                       ISNULL(r.MunicipalDiscountCode, 0) AS Code,
+                       r.ActualDiscountAmount
                 FROM   tbDiscountRequests r
                 INNER  JOIN tbYearlyDiscounts y ON y.ID = r.YearlyDiscountId
                 WHERE  y.Year_ = @year
@@ -332,9 +369,160 @@ namespace MunicipalDiscount.Classes
                   AND  r.ComputedDiscount        IS NULL
                   AND  r.Status = 0", conn, tx))
             {
-                delete.Parameters.Add("@year", SqlDbType.Int).Value = year;
-                return delete.ExecuteNonQuery();
+                read.Parameters.Add("@year", SqlDbType.Int).Value = year;
+                using var reader = read.ExecuteReader();
+                while (reader.Read())
+                {
+                    int yearlyId = reader.GetInt32(1);
+                    if (!byYearRow.TryGetValue(yearlyId, out var list))
+                        byYearRow[yearlyId] = list = new List<ImportedRequest>();
+                    list.Add(new ImportedRequest(
+                        reader.GetInt32(0),
+                        Convert.ToInt32(reader[2]),
+                        reader.IsDBNull(3) ? (decimal?)null : reader.GetDecimal(3)));
+                }
             }
+            return byYearRow;
+        }
+
+        /// <summary>
+        /// Deletes the given request rows (ids from LoadUntouchedImportedRequests),
+        /// in batches — the ids are ints read from the table, so they are written
+        /// into the statement directly.
+        /// </summary>
+        public static int DeleteRequests(SqlConnection conn, SqlTransaction? tx, IEnumerable<int> ids)
+        {
+            int deleted = 0;
+            foreach (var batch in ids.Chunk(500))
+            {
+                using var delete = new SqlCommand(
+                    $"DELETE FROM tbDiscountRequests WHERE ID IN ({string.Join(",", batch)})", conn, tx);
+                deleted += delete.ExecuteNonQuery();
+            }
+            return deleted;
+        }
+
+        /// <summary>
+        /// Clears a year's tbUnplacedDiscounts before the discount import writes
+        /// them again — the file is the whole picture, not a delta.
+        /// </summary>
+        public static int DeleteUnplacedDiscounts(SqlConnection conn, SqlTransaction? tx, int year)
+        {
+            using var delete = new SqlCommand(
+                "DELETE FROM tbUnplacedDiscounts WHERE Year_ = @year", conn, tx);
+            delete.Parameters.Add("@year", SqlDbType.Int).Value = year;
+            return delete.ExecuteNonQuery();
+        }
+
+        /// <summary>
+        /// הנחה מקובץ העירייה שלא נקלטה — נשמרת כדי שדוח "סיכום הנחות שניתנו"
+        /// יתאים לקובץ ויפרט את החריגים.
+        ///
+        /// The reason is decided here, in the order the report explains it:
+        ///   2 = the asset has a year row, but under another client (owner change);
+        ///   1 = the file's asset kind is not residential;
+        ///   3 = anything else — no residential year row for the asset at all.
+        /// Returns the reason.
+        /// </summary>
+        public static int InsertUnplacedDiscount(SqlConnection conn, SqlTransaction? tx,
+            int year, string clientNumber, string? clientName, string? assetNumber,
+            int? assetKind, int? discountCode, string? discountName, decimal amount, int? userId)
+        {
+            using var insert = new SqlCommand(@"
+                DECLARE @owners NVARCHAR(200) =
+                    (SELECT STRING_AGG(c.ClientNumber, N', ')
+                     FROM   tbYearlyDiscounts y
+                     INNER  JOIN tbClients c ON c.ID = y.ClientId
+                     WHERE  y.Year_ = @year AND y.AssetNumber = @asset
+                       AND  c.ClientNumber <> @client);
+
+                DECLARE @reason TINYINT =
+                    CASE WHEN @owners IS NOT NULL THEN 2
+                         WHEN @kind IS NOT NULL
+                              AND NOT EXISTS (SELECT 1 FROM tbGAssetKinds k
+                                              WHERE k.Code = @kind AND k.Category = @residential)
+                              THEN 1
+                         ELSE 3 END;
+
+                INSERT INTO tbUnplacedDiscounts
+                       (Year_, ClientNumber, ClientName, AssetNumber, AssetKind,
+                        DiscountCode, DiscountName, Amount, Reason, BillingClientNumber, UserId)
+                VALUES (@year, @client, @name, @asset, @kind,
+                        @code, @codeName, @amount, @reason, @owners, @userId);
+
+                SELECT @reason;", conn, tx);
+
+            insert.Parameters.Add("@year", SqlDbType.Int).Value = year;
+            insert.Parameters.Add("@client", SqlDbType.NVarChar, 20).Value = Clip(clientNumber, 20) ?? "";
+            insert.Parameters.Add("@name", SqlDbType.NVarChar, 255).Value = Db(Clip(clientName, 255));
+            insert.Parameters.Add("@asset", SqlDbType.NVarChar, 20).Value = Db(Clip(assetNumber, 20));
+            insert.Parameters.Add("@kind", SqlDbType.Int).Value = (object?)assetKind ?? DBNull.Value;
+            insert.Parameters.Add("@code", SqlDbType.Int).Value = (object?)discountCode ?? DBNull.Value;
+            insert.Parameters.Add("@codeName", SqlDbType.NVarChar, 255).Value = Db(Clip(discountName, 255));
+            var amountParam = insert.Parameters.Add("@amount", SqlDbType.Decimal);
+            amountParam.Precision = 18; amountParam.Scale = 2; amountParam.Value = amount;
+            insert.Parameters.Add("@residential", SqlDbType.NVarChar, 255).Value = "מגורים";
+            insert.Parameters.Add("@userId", SqlDbType.Int).Value = (object?)userId ?? DBNull.Value;
+
+            return Convert.ToInt32(insert.ExecuteScalar());
+        }
+
+        /// <summary>סוגי הקליטה ב-tbImportLog (migration 0016).</summary>
+        public const byte ImportBilling = 1, ImportCurrentYearDiscounts = 2,
+                          ImportPreviousYearDiscounts = 3, ImportRequestDates = 4;
+
+        /// <summary>
+        /// רושם שורה ב-tbImportLog: מה היה בקובץ, ומה המסד מחזיק לאותה שנה
+        /// (dbo.fnImportSnapshot) — בתוך הטרנזקציה של הקליטה, רגע לפני Commit.
+        /// מסך בדיקת התקינות מריץ את אותה פונקציה שוב ומשווה.
+        ///
+        /// On a database without migration 0016 it does nothing and returns
+        /// false: the import itself must not fail for want of its log.
+        /// </summary>
+        public static bool WriteImportLog(SqlConnection conn, SqlTransaction? tx,
+            byte importType, int year, int? period, string filePath, int? userId,
+            int fileLines, decimal? fileAmount,
+            int otherYearLines = 0, decimal? otherYearAmount = null,
+            int skippedLines = 0, string? notes = null)
+        {
+            using (var exists = new SqlCommand(
+                "SELECT CASE WHEN OBJECT_ID(N'dbo.tbImportLog', N'U') IS NOT NULL " +
+                "AND OBJECT_ID(N'dbo.fnImportSnapshot') IS NOT NULL THEN 1 ELSE 0 END", conn, tx))
+            {
+                if (Convert.ToInt32(exists.ExecuteScalar()) == 0) return false;
+            }
+
+            using var insert = new SqlCommand(@"
+                INSERT INTO tbImportLog
+                       (ImportType, Year_, Period, FileName, UserId,
+                        FileLines, FileAmount, OtherYearLines, OtherYearAmount, SkippedLines,
+                        LoadedLines, LoadedAmount, UnplacedLines, UnplacedAmount, Notes)
+                SELECT @type, @year, @period, @file, @userId,
+                       @fileLines, @fileAmount, @otherLines, @otherAmount, @skipped,
+                       s.LoadedLines, s.LoadedAmount, s.UnplacedLines, s.UnplacedAmount, @notes
+                FROM   dbo.fnImportSnapshot(@type, @year) s;", conn, tx);
+
+            insert.Parameters.Add("@type", SqlDbType.TinyInt).Value = importType;
+            insert.Parameters.Add("@year", SqlDbType.Int).Value = year;
+            insert.Parameters.Add("@period", SqlDbType.Int).Value = (object?)period ?? DBNull.Value;
+            insert.Parameters.Add("@file", SqlDbType.NVarChar, 260).Value =
+                Clip(System.IO.Path.GetFileName(filePath), 260) ?? "";
+            insert.Parameters.Add("@userId", SqlDbType.Int).Value = (object?)userId ?? DBNull.Value;
+            insert.Parameters.Add("@fileLines", SqlDbType.Int).Value = fileLines;
+            AddMoney(insert, "@fileAmount", fileAmount);
+            insert.Parameters.Add("@otherLines", SqlDbType.Int).Value = otherYearLines;
+            AddMoney(insert, "@otherAmount", otherYearAmount);
+            insert.Parameters.Add("@skipped", SqlDbType.Int).Value = skippedLines;
+            insert.Parameters.Add("@notes", SqlDbType.NVarChar, 1000).Value = Db(Clip(notes, 1000));
+            insert.ExecuteNonQuery();
+            return true;
+        }
+
+        private static void AddMoney(SqlCommand cmd, string name, decimal? value)
+        {
+            var p = cmd.Parameters.Add(name, SqlDbType.Decimal);
+            p.Precision = 18; p.Scale = 2;
+            p.Value = (object?)value ?? DBNull.Value;
         }
 
         private static string? Clip(string? value, int maxLength)

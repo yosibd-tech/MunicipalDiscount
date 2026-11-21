@@ -17,6 +17,13 @@
 
         private void InitializeComponent()
         {
+            DevExpress.Utils.SuperToolTip superToolTip1 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem1 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem1 = new DevExpress.Utils.ToolTipItem();
+            ribbonControl = new DevExpress.XtraBars.Ribbon.RibbonControl();
+            btnSave = new DevExpress.XtraBars.BarButtonItem();
+            ribbonPageMain = new DevExpress.XtraBars.Ribbon.RibbonPage();
+            rpgSave = new DevExpress.XtraBars.Ribbon.RibbonPageGroup();
             splitMain = new SplitContainer();
             gridControl = new DevExpress.XtraGrid.GridControl();
             gridView = new DevExpress.XtraGrid.Views.Grid.GridView();
@@ -24,10 +31,14 @@
             colClientNumber = new DevExpress.XtraGrid.Columns.GridColumn();
             colClientName = new DevExpress.XtraGrid.Columns.GridColumn();
             colRequestDate = new DevExpress.XtraGrid.Columns.GridColumn();
+            colCode = new DevExpress.XtraGrid.Columns.GridColumn();
+            colCodeName = new DevExpress.XtraGrid.Columns.GridColumn();
             repositoryItemRequestDate = new DevExpress.XtraEditors.Repository.RepositoryItemTextEdit();
             panelFind = new DevExpress.XtraEditors.PanelControl();
             txtFindClient = new DevExpress.XtraEditors.TextEdit();
             lblFind = new DevExpress.XtraEditors.LabelControl();
+            cmbCodes = new DevExpress.XtraEditors.CheckedComboBoxEdit();
+            lblCodes = new DevExpress.XtraEditors.LabelControl();
             grpSaved = new DevExpress.XtraEditors.GroupControl();
             gridSaved = new DevExpress.XtraGrid.GridControl();
             gridViewSaved = new DevExpress.XtraGrid.Views.Grid.GridView();
@@ -35,10 +46,12 @@
             colSavedClientNumber = new DevExpress.XtraGrid.Columns.GridColumn();
             colSavedClientName = new DevExpress.XtraGrid.Columns.GridColumn();
             colSavedRequestDate = new DevExpress.XtraGrid.Columns.GridColumn();
+            colSavedCode = new DevExpress.XtraGrid.Columns.GridColumn();
+            colSavedCodeName = new DevExpress.XtraGrid.Columns.GridColumn();
             repositoryItemSavedDate = new DevExpress.XtraEditors.Repository.RepositoryItemTextEdit();
-            btnSave = new DevExpress.XtraEditors.SimpleButton();
             panelBottom = new DevExpress.XtraEditors.PanelControl();
             lblCount = new DevExpress.XtraEditors.LabelControl();
+            ((System.ComponentModel.ISupportInitialize)ribbonControl).BeginInit();
             ((System.ComponentModel.ISupportInitialize)splitMain).BeginInit();
             splitMain.Panel1.SuspendLayout();
             splitMain.Panel2.SuspendLayout();
@@ -49,6 +62,7 @@
             ((System.ComponentModel.ISupportInitialize)panelFind).BeginInit();
             panelFind.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)txtFindClient.Properties).BeginInit();
+            ((System.ComponentModel.ISupportInitialize)cmbCodes.Properties).BeginInit();
             ((System.ComponentModel.ISupportInitialize)grpSaved).BeginInit();
             grpSaved.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)gridSaved).BeginInit();
@@ -58,10 +72,58 @@
             panelBottom.SuspendLayout();
             SuspendLayout();
             // 
+            // ribbonControl
+            // 
+            ribbonControl.AllowMinimizeRibbon = false;
+            ribbonControl.ExpandCollapseItem.Id = 0;
+            ribbonControl.Items.AddRange(new DevExpress.XtraBars.BarItem[] { ribbonControl.ExpandCollapseItem, btnSave });
+            ribbonControl.Location = new System.Drawing.Point(0, 0);
+            ribbonControl.MaxItemId = 2;
+            ribbonControl.Name = "ribbonControl";
+            ribbonControl.Pages.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPage[] { ribbonPageMain });
+            ribbonControl.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonControlStyle.Office2019;
+            ribbonControl.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            ribbonControl.ShowApplicationButton = DevExpress.Utils.DefaultBoolean.False;
+            ribbonControl.ShowDisplayOptionsMenuButton = DevExpress.Utils.DefaultBoolean.False;
+            ribbonControl.ShowExpandCollapseButton = DevExpress.Utils.DefaultBoolean.False;
+            ribbonControl.ShowPageHeadersMode = DevExpress.XtraBars.Ribbon.ShowPageHeadersMode.Hide;
+            ribbonControl.ShowQatLocationSelector = false;
+            ribbonControl.ShowToolbarCustomizeItem = false;
+            ribbonControl.Size = new System.Drawing.Size(900, 104);
+            ribbonControl.Toolbar.ShowCustomizeItem = false;
+            ribbonControl.ToolbarLocation = DevExpress.XtraBars.Ribbon.RibbonQuickAccessToolbarLocation.Hidden;
+            // 
+            // btnSave
+            // 
+            btnSave.Caption = "שמור";
+            btnSave.Id = 1;
+            btnSave.Name = "btnSave";
+            toolTipTitleItem1.Text = "שמור";
+            toolTipItem1.Text = "שמירת כל התאריכים שבטבלה התחתונה. תאריך שנמחק שם מבטל את התאריך, והבקשה חוזרת לרשימת העבודה.";
+            superToolTip1.Items.Add(toolTipTitleItem1);
+            superToolTip1.Items.Add(toolTipItem1);
+            btnSave.SuperTip = superToolTip1;
+            btnSave.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
+            btnSave.ItemClick += btnSave_Click;
+            // 
+            // ribbonPageMain
+            // 
+            ribbonPageMain.Groups.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPageGroup[] { rpgSave });
+            ribbonPageMain.Name = "ribbonPageMain";
+            ribbonPageMain.Text = "פעולות";
+            // 
+            // rpgSave
+            // 
+            rpgSave.AllowTextClipping = false;
+            rpgSave.ItemLinks.Add(btnSave);
+            rpgSave.Name = "rpgSave";
+            rpgSave.ShowCaptionButton = false;
+            rpgSave.Text = "שמירה";
+            // 
             // splitMain
             // 
             splitMain.Dock = DockStyle.Fill;
-            splitMain.Location = new Point(0, 0);
+            splitMain.Location = new Point(0, 104);
             splitMain.Name = "splitMain";
             splitMain.Orientation = Orientation.Horizontal;
             // 
@@ -77,7 +139,7 @@
             splitMain.Panel2.Controls.Add(grpSaved);
             splitMain.Panel2.RightToLeft = RightToLeft.Yes;
             splitMain.Panel2MinSize = 120;
-            splitMain.Size = new Size(900, 556);
+            splitMain.Size = new Size(900, 512);
             splitMain.SplitterDistance = 340;
             splitMain.SplitterWidth = 6;
             splitMain.TabIndex = 0;
@@ -96,7 +158,7 @@
             // 
             // gridView
             // 
-            gridView.Columns.AddRange(new DevExpress.XtraGrid.Columns.GridColumn[] { colArea, colClientNumber, colClientName, colRequestDate });
+            gridView.Columns.AddRange(new DevExpress.XtraGrid.Columns.GridColumn[] { colArea, colClientNumber, colClientName, colRequestDate, colCode, colCodeName });
             gridView.GridControl = gridControl;
             gridView.Name = "gridView";
             gridView.OptionsBehavior.AllowAddRows = DevExpress.Utils.DefaultBoolean.False;
@@ -156,6 +218,28 @@
             colRequestDate.VisibleIndex = 3;
             colRequestDate.Width = 150;
             // 
+            // colCode
+            // 
+            colCode.Caption = "קוד";
+            colCode.FieldName = "Code";
+            colCode.Name = "colCode";
+            colCode.OptionsColumn.AllowEdit = false;
+            colCode.OptionsColumn.ReadOnly = true;
+            colCode.Visible = true;
+            colCode.VisibleIndex = 4;
+            colCode.Width = 50;
+            // 
+            // colCodeName
+            // 
+            colCodeName.Caption = "שם ההנחה";
+            colCodeName.FieldName = "CodeName";
+            colCodeName.Name = "colCodeName";
+            colCodeName.OptionsColumn.AllowEdit = false;
+            colCodeName.OptionsColumn.ReadOnly = true;
+            colCodeName.Visible = true;
+            colCodeName.VisibleIndex = 5;
+            colCodeName.Width = 180;
+            // 
             // repositoryItemRequestDate
             // 
             repositoryItemRequestDate.AutoHeight = false;
@@ -170,6 +254,8 @@
             // 
             panelFind.Controls.Add(txtFindClient);
             panelFind.Controls.Add(lblFind);
+            panelFind.Controls.Add(cmbCodes);
+            panelFind.Controls.Add(lblCodes);
             panelFind.Dock = DockStyle.Top;
             panelFind.Location = new Point(0, 0);
             panelFind.Name = "panelFind";
@@ -191,6 +277,29 @@
             lblFind.Size = new Size(103, 16);
             lblFind.TabIndex = 0;
             lblFind.Text = "מס' לקוח לאיתור";
+            // 
+            // cmbCodes
+            // 
+            cmbCodes.Location = new Point(150, 7);
+            cmbCodes.Name = "cmbCodes";
+            cmbCodes.Properties.DisplayMember = "Description";
+            cmbCodes.Properties.DropDownRows = 20;
+            cmbCodes.Properties.NullText = "כל הקודים";
+            cmbCodes.Properties.PopupFormMinSize = new Size(370, 0);
+            cmbCodes.Properties.SelectAllItemCaption = "כל הקודים";
+            cmbCodes.Properties.SeparatorChar = ',';
+            cmbCodes.RightToLeft = RightToLeft.Yes;
+            cmbCodes.Size = new Size(370, 22);
+            cmbCodes.TabIndex = 2;
+            cmbCodes.Closed += cmbCodes_Closed;
+            // 
+            // lblCodes
+            // 
+            lblCodes.Location = new Point(530, 10);
+            lblCodes.Name = "lblCodes";
+            lblCodes.Size = new Size(60, 16);
+            lblCodes.TabIndex = 3;
+            lblCodes.Text = "קוד הנחה:";
             // 
             // grpSaved
             // 
@@ -218,7 +327,7 @@
             // 
             // gridViewSaved
             // 
-            gridViewSaved.Columns.AddRange(new DevExpress.XtraGrid.Columns.GridColumn[] { colSavedArea, colSavedClientNumber, colSavedClientName, colSavedRequestDate });
+            gridViewSaved.Columns.AddRange(new DevExpress.XtraGrid.Columns.GridColumn[] { colSavedArea, colSavedClientNumber, colSavedClientName, colSavedRequestDate, colSavedCode, colSavedCodeName });
             gridViewSaved.GridControl = gridSaved;
             gridViewSaved.Name = "gridViewSaved";
             gridViewSaved.OptionsBehavior.AllowAddRows = DevExpress.Utils.DefaultBoolean.False;
@@ -276,6 +385,28 @@
             colSavedRequestDate.VisibleIndex = 3;
             colSavedRequestDate.Width = 150;
             // 
+            // colSavedCode
+            // 
+            colSavedCode.Caption = "קוד";
+            colSavedCode.FieldName = "Code";
+            colSavedCode.Name = "colSavedCode";
+            colSavedCode.OptionsColumn.AllowEdit = false;
+            colSavedCode.OptionsColumn.ReadOnly = true;
+            colSavedCode.Visible = true;
+            colSavedCode.VisibleIndex = 4;
+            colSavedCode.Width = 50;
+            // 
+            // colSavedCodeName
+            // 
+            colSavedCodeName.Caption = "שם ההנחה";
+            colSavedCodeName.FieldName = "CodeName";
+            colSavedCodeName.Name = "colSavedCodeName";
+            colSavedCodeName.OptionsColumn.AllowEdit = false;
+            colSavedCodeName.OptionsColumn.ReadOnly = true;
+            colSavedCodeName.Visible = true;
+            colSavedCodeName.VisibleIndex = 5;
+            colSavedCodeName.Width = 180;
+            // 
             // repositoryItemSavedDate
             // 
             repositoryItemSavedDate.AutoHeight = false;
@@ -286,19 +417,9 @@
             repositoryItemSavedDate.Mask.UseMaskAsDisplayFormat = true;
             repositoryItemSavedDate.Name = "repositoryItemSavedDate";
             // 
-            // btnSave
-            // 
-            btnSave.Location = new Point(766, 13);
-            btnSave.Name = "btnSave";
-            btnSave.Size = new Size(100, 22);
-            btnSave.TabIndex = 0;
-            btnSave.Text = "שמור";
-            btnSave.Click += btnSave_Click;
-            // 
             // panelBottom
             // 
             panelBottom.Controls.Add(lblCount);
-            panelBottom.Controls.Add(btnSave);
             panelBottom.Dock = DockStyle.Bottom;
             panelBottom.Location = new Point(0, 556);
             panelBottom.Name = "panelBottom";
@@ -314,16 +435,18 @@
             // 
             // RequestDateForm
             // 
-            ClientSize = new Size(900, 600);
+            ClientSize = new Size(900, 660);
             Controls.Add(splitMain);
             Controls.Add(panelBottom);
-            MinimumSize = new Size(600, 400);
+            Controls.Add(ribbonControl);
+            MinimumSize = new Size(600, 500);
             Name = "RequestDateForm";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
             Text = "עדכון ידני של תאריכי בקשת הנחה על פי מסמך הבקשה";
             splitMain.Panel1.ResumeLayout(false);
             splitMain.Panel2.ResumeLayout(false);
+            ((System.ComponentModel.ISupportInitialize)ribbonControl).EndInit();
             ((System.ComponentModel.ISupportInitialize)splitMain).EndInit();
             splitMain.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)gridControl).EndInit();
@@ -333,6 +456,7 @@
             panelFind.ResumeLayout(false);
             panelFind.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)txtFindClient.Properties).EndInit();
+            ((System.ComponentModel.ISupportInitialize)cmbCodes.Properties).EndInit();
             ((System.ComponentModel.ISupportInitialize)grpSaved).EndInit();
             grpSaved.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)gridSaved).EndInit();
@@ -346,16 +470,24 @@
 
         #endregion
 
+        private DevExpress.XtraBars.Ribbon.RibbonControl ribbonControl;
+        private DevExpress.XtraBars.Ribbon.RibbonPage ribbonPageMain;
+        private DevExpress.XtraBars.Ribbon.RibbonPageGroup rpgSave;
+        private DevExpress.XtraBars.BarButtonItem btnSave;
         private System.Windows.Forms.SplitContainer splitMain;
         private DevExpress.XtraGrid.GridControl gridControl;
         private DevExpress.XtraGrid.Views.Grid.GridView gridView;
         private DevExpress.XtraEditors.PanelControl panelFind;
         private DevExpress.XtraEditors.LabelControl lblFind;
         private DevExpress.XtraEditors.TextEdit txtFindClient;
+        private DevExpress.XtraEditors.CheckedComboBoxEdit cmbCodes;
+        private DevExpress.XtraEditors.LabelControl lblCodes;
         private DevExpress.XtraGrid.Columns.GridColumn colArea;
         private DevExpress.XtraGrid.Columns.GridColumn colClientNumber;
         private DevExpress.XtraGrid.Columns.GridColumn colClientName;
         private DevExpress.XtraGrid.Columns.GridColumn colRequestDate;
+        private DevExpress.XtraGrid.Columns.GridColumn colCode;
+        private DevExpress.XtraGrid.Columns.GridColumn colCodeName;
         private DevExpress.XtraEditors.Repository.RepositoryItemTextEdit repositoryItemRequestDate;
         private DevExpress.XtraEditors.GroupControl grpSaved;
         private DevExpress.XtraGrid.GridControl gridSaved;
@@ -364,9 +496,10 @@
         private DevExpress.XtraGrid.Columns.GridColumn colSavedClientNumber;
         private DevExpress.XtraGrid.Columns.GridColumn colSavedClientName;
         private DevExpress.XtraGrid.Columns.GridColumn colSavedRequestDate;
+        private DevExpress.XtraGrid.Columns.GridColumn colSavedCode;
+        private DevExpress.XtraGrid.Columns.GridColumn colSavedCodeName;
         private DevExpress.XtraEditors.Repository.RepositoryItemTextEdit repositoryItemSavedDate;
         private DevExpress.XtraEditors.PanelControl panelBottom;
-        private DevExpress.XtraEditors.SimpleButton btnSave;
         private DevExpress.XtraEditors.LabelControl lblCount;
     }
 }

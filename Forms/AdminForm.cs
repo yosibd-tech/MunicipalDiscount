@@ -34,6 +34,11 @@ namespace MunicipalDiscount
             Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
             "MunicipalDiscount", "AdminForm.xml");
 
+        /// <summary>רוחב העמודות שהמשתמש קבע: "FieldName=רוחב" בשורה לכל עמודה.</summary>
+        private static readonly string ColumnsFilePath = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+            "MunicipalDiscount", "AdminForm.columns.txt");
+
         /// <summary>
         /// תקרה לשורות בגיליון פירוט. גבוהה בכוונה: הפירוט אמור להיות הרשימה
         /// המלאה שאפשר לעבוד לפיה, ולא מדגם ממנה.
@@ -44,7 +49,62 @@ namespace MunicipalDiscount
         {
             InitializeComponent();
             gridChecks.DataSource = _results;
+            viewChecks.CustomRowFilter += viewChecks_CustomRowFilter;
+#if DEBUG
+            BuildDeveloperTabs();
+#endif
         }
+
+        #region Manager / developer views
+
+        /// <summary>
+        /// שתי קבוצות בדיקות: "בדיקות נתונים" — האם הנתונים נכונים, למנהל —
+        /// ו"בדיקות טכניות" — האם ההתקנה תקינה, למפתח. הלשונית הטכנית קיימת
+        /// רק בבנייה לפיתוח (Debug); אצל הלקוח רואים את בדיקות הנתונים בלבד,
+        /// ושורת הסיכום אומרת אם יש תקלה טכנית שצריך לפנות בגללה לתמיכה.
+        /// הבדיקות הטכניות רצות בשתי הבניות — בלעדיהן שורת הסיכום לא תדע.
+        /// </summary>
+        private bool _showTechnical = false;
+
+        /// <summary>נקבע לפני כל קבוצת בדיקות ונרשם על כל שורה שנוספת.</summary>
+        private bool _addingTechnical;
+
+        private DevExpress.XtraTab.XtraTabControl? _tabs = null;
+
+        private void viewChecks_CustomRowFilter(object? sender,
+            DevExpress.XtraGrid.Views.Base.RowFilterEventArgs e)
+        {
+            if (e.ListSourceRow < 0 || e.ListSourceRow >= _results.Count) return;
+            e.Visible = _results[e.ListSourceRow].Technical == _showTechnical;
+            e.Handled = true;
+        }
+
+#if DEBUG
+        private void BuildDeveloperTabs()
+        {
+            _tabs = new DevExpress.XtraTab.XtraTabControl
+            {
+                Dock = DockStyle.Fill,
+                RightToLeft = RightToLeft.Yes,
+                RightToLeftLayout = DevExpress.Utils.DefaultBoolean.True,
+            };
+            _tabs.TabPages.Add("בדיקות נתונים");
+            _tabs.TabPages.Add("בדיקות טכניות");
+
+            Controls.Add(_tabs);
+            _tabs.BringToFront();          // Fill docks last, under the ribbon and the top panel
+            gridChecks.Parent = _tabs.TabPages[0];
+
+            _tabs.SelectedPageChanged += (s, e) =>
+            {
+                _showTechnical = _tabs.SelectedTabPageIndex == 1;
+                gridChecks.Parent = _tabs.SelectedTabPage;
+                viewChecks.RefreshData();
+            };
+        }
+#endif
+
+        #endregion
 
         private void AdminForm_Load(object sender, EventArgs e)
         {
@@ -54,6 +114,7 @@ namespace MunicipalDiscount
             this.IconOptions.ShowIcon = true;
 
             RestoreFormSize();
+            RestoreColumnWidths();
 
             spinYear.Value = SessionData.SelectedYear ?? DateTime.Now.Year;
             RunChecks();
@@ -72,8 +133,15 @@ namespace MunicipalDiscount
             public bool Selected { get; set; }
 
             public string Group { get; set; } = "";
+
+            /// <summary>בדיקת התקנה (מפתח) ולא בדיקת נתונים (מנהל).</summary>
+            public bool Technical { get; set; }
+
             public string Name { get; set; } = "";
             public CheckStatus Status { get; set; }
+
+            /// <summary>מתי הבדיקה רצה — מוצג בכל שורה.</summary>
+            public DateTime CheckedAt { get; set; }
             public string Detail { get; set; } = "";
             public string Action { get; set; } = "";
 
@@ -113,11 +181,16 @@ namespace MunicipalDiscount
         }
 
         /// <summary>מוסיף בדיקה ומחזיר אותה, כדי שאפשר יהיה לתלות עליה פירוט.</summary>
+        /// <summary>The time of the current run, stamped on every row it adds.</summary>
+        private DateTime _checkedAt = DateTime.Now;
+
         private CheckResult Add(string group, string name, CheckStatus status, string detail, string action = "")
         {
             var result = new CheckResult
             {
                 Group = group, Name = name, Status = status, Detail = detail, Action = action,
+                Technical = _addingTechnical,
+                CheckedAt = _checkedAt,
             };
 
             _results.Add(result);
@@ -133,6 +206,7 @@ namespace MunicipalDiscount
             Cursor.Current = Cursors.WaitCursor;
             _results.RaiseListChangedEvents = false;
             _results.Clear();
+            _checkedAt = DateTime.Now;
 
             int year = Convert.ToInt32(spinYear.Value);
 
@@ -141,28 +215,38 @@ namespace MunicipalDiscount
                 using (var conn = new SqlConnection(connectionString))
                 {
                     conn.Open();
+
+                    _addingTechnical = true;
                     CheckSchema(conn);
+
+                    _addingTechnical = false;
+                    CheckImports(conn, year);
                     CheckCriteria(conn, year);
                     CheckData(conn, year);
+                    CheckReconciliation(conn, year);
+                    CheckPreviousYear(conn, year);
+                    CheckCollectionYear(conn, year);
                 }
             }
             catch (Exception ex)
             {
                 // No connection means none of the database checks can run, and
                 // that is itself the finding — reported rather than thrown.
+                _addingTechnical = true;
                 Add("מסד נתונים", "חיבור למסד הנתונים", CheckStatus.Error,
                     ex.Message,
                     "יש לבדוק את appsettings.json ואת פעילות שרת ה-SQL.");
             }
 
+            _addingTechnical = true;
             CheckFolders();
             CheckScripts();
             CheckRegistrySource();
+            _addingTechnical = false;
 
             _results.RaiseListChangedEvents = true;
             _results.ResetBindings();
 
-            viewChecks.BestFitColumns();
             ShowSummary();
             Cursor.Current = Cursors.Default;
         }
@@ -179,18 +263,46 @@ namespace MunicipalDiscount
 
         private void ShowSummary()
         {
-            int errors = _results.Count(r => r.Status == CheckStatus.Error);
-            int warnings = _results.Count(r => r.Status == CheckStatus.Warning);
+            var data = _results.Where(r => !r.Technical).ToList();
+            var tech = _results.Where(r => r.Technical).ToList();
 
-            lblSummary.Text = errors == 0 && warnings == 0
-                ? $"כל {_results.Count} הבדיקות תקינות."
-                : $"{_results.Count} בדיקות — {errors} תקלות, {warnings} אזהרות.";
+            int errors = data.Count(r => r.Status == CheckStatus.Error);
+            int warnings = data.Count(r => r.Status == CheckStatus.Warning);
+            int techErrors = tech.Count(r => r.Status == CheckStatus.Error);
+            int techWarnings = tech.Count(r => r.Status == CheckStatus.Warning);
+
+            string dataText = errors == 0 && warnings == 0
+                ? $"כל {data.Count} בדיקות הנתונים תקינות."
+                : $"{data.Count} בדיקות נתונים — {errors} תקלות, {warnings} אזהרות.";
+
+            // The manager never sees the technical rows, only whether to call support.
+            string techText = techErrors > 0
+                ? $"בדיקות טכניות: {techErrors} תקלות — יש לפנות לתמיכה."
+                : techWarnings > 0
+                    ? $"בדיקות טכניות: {techWarnings} אזהרות."
+                    : "בדיקות טכניות: תקין.";
+
+            lblSummary.Text = dataText + "   " + techText;
+
+            if (_tabs is not null)
+            {
+                _tabs.TabPages[0].Text = TabCaption("בדיקות נתונים", errors, warnings);
+                _tabs.TabPages[1].Text = TabCaption("בדיקות טכניות", techErrors, techWarnings);
+            }
+
+            errors += techErrors;
+            warnings += techWarnings;
 
             lblSummary.Appearance.ForeColor =
                 errors > 0 ? Color.FromArgb(170, 40, 30)
                 : warnings > 0 ? Color.FromArgb(150, 100, 10)
                 : Color.FromArgb(30, 110, 70);
         }
+
+        private static string TabCaption(string title, int errors, int warnings) =>
+            errors > 0 ? $"{title} ({errors} תקלות)"
+            : warnings > 0 ? $"{title} ({warnings} אזהרות)"
+            : title;
 
         private static bool ColumnExists(SqlConnection conn, string table, string column)
         {
@@ -278,6 +390,12 @@ namespace MunicipalDiscount
                 view > 0 ? CheckStatus.Ok : CheckStatus.Error,
                 view > 0 ? "קיים" : "חסר — אי אפשר לקבוע איזו גרסת תעריף חלה",
                 view > 0 ? "" : DbFixHint);
+
+            int importLog = Scalar(conn, ImportLogExistsSql);
+            Add(g, "tbImportLog / fnImportSnapshot",
+                importLog > 0 ? CheckStatus.Ok : CheckStatus.Error,
+                importLog > 0 ? "קיימים" : "חסרים — הקליטות אינן נרשמות ואין השוואה בין הקובץ למסד",
+                importLog > 0 ? "" : "migration 0016_import_log.sql — " + DbFixHint);
 
             try
             {
@@ -398,14 +516,42 @@ namespace MunicipalDiscount
             int noBilling = Scalar(conn,
                 "SELECT COUNT(*) FROM tbYearlyDiscounts WHERE Year_ = @y AND (AnnualBilling IS NULL OR AnnualBilling = 0)",
                 ("@y", year));
+            // The same asset's charge a year earlier tells a real gap (it was
+            // charged last year) from an asset that is simply never charged.
+            // Same client first, then the highest charge — the billing import
+            // keeps one line per asset+client+year. Empty until the previous
+            // year's billing file has been imported.
+            const string previousYearBilling = @"
+                OUTER APPLY (
+                    SELECT TOP 1 p.AnnualBilling, p.AssetSize
+                    FROM   tbYearlyDiscounts p
+                    WHERE  p.AssetNumber = y.AssetNumber
+                      AND  p.Year_ = y.Year_ - 1
+                      AND  p.AnnualBilling > 0
+                    ORDER  BY CASE WHEN p.ClientId = y.ClientId THEN 0 ELSE 1 END,
+                              p.AnnualBilling DESC
+                ) prev
+                ";
+
+            int billedLastYear = noBilling == 0 ? 0 : Scalar(conn,
+                "SELECT COUNT(*) FROM tbYearlyDiscounts y " + previousYearBilling +
+                "WHERE y.Year_ = @y AND (y.AnnualBilling IS NULL OR y.AnnualBilling = 0) " +
+                "  AND prev.AnnualBilling IS NOT NULL",
+                ("@y", year));
+
             var billingCheck = Add(g, "נכסים ללא חיוב שנתי",
                 noBilling == 0 ? CheckStatus.Ok : CheckStatus.Warning,
-                noBilling == 0 ? "לכולם יש חיוב" : $"{noBilling} מתוך {yearRows}",
+                noBilling == 0 ? "לכולם יש חיוב"
+                    : $"{noBilling} מתוך {yearRows}, מתוכם {billedLastYear} חויבו בשנת {year - 1}",
                 noBilling == 0 ? "" : "לנכסים אלה סכום ההנחה יחושב 0.");
 
             if (noBilling > 0)
                 billingCheck.WithDetail(
-                    AssetColumns +
+                    AssetColumns.Replace("y.AnnualBilling AS [חיוב שנתי]",
+                        $"y.AnnualBilling AS [חיוב שנתי], " +
+                        $"prev.AnnualBilling AS [חיוב שנתי {year - 1}], " +
+                        $"prev.AssetSize AS [שטח {year - 1}]") +
+                    previousYearBilling +
                     " WHERE y.Year_ = @y AND (y.AnnualBilling IS NULL OR y.AnnualBilling = 0)" +
                     ByClient, ("@y", year));
 
@@ -460,6 +606,362 @@ namespace MunicipalDiscount
                     ByClient, ("@y", year));
         }
 
+        private const string ImportLogExistsSql =
+            "SELECT CASE WHEN OBJECT_ID(N'dbo.tbImportLog', N'U') IS NOT NULL " +
+            "AND OBJECT_ID(N'dbo.fnImportSnapshot') IS NOT NULL THEN 1 ELSE 0 END";
+
+        /// <summary>
+        /// סה"כ בקובץ = סה"כ במסד, לכל קליטה. User, 2026-11-14: "after import
+        /// is total in db equal total on file imported".
+        ///
+        /// Each import writes a row to tbImportLog (migration 0016) with the
+        /// file's own lines and amount and, from dbo.fnImportSnapshot, what the
+        /// database held right after it. Two questions per import:
+        ///   1. at import time — did every line of the file land somewhere
+        ///      (loaded, not loaded, or another year)? Discounts only: billing
+        ///      lines are collapsed per asset and filtered to residential, so
+        ///      the file total is not expected to equal the database total;
+        ///   2. today — does the database still hold what the import left?
+        ///      fnImportSnapshot is run again; a difference means a re-import
+        ///      or a change since.
+        /// </summary>
+        private void CheckImports(SqlConnection conn, int year)
+        {
+            const string g = "קליטות";
+
+            if (Scalar(conn, ImportLogExistsSql) == 0)
+                return;   // reported on the technical tab
+
+            // Types 2 and 3 load the same thing — a year's discount file — so
+            // the latest of either is the one that counts.
+            var imports = new (string name, string types, byte snapshotType, bool required, bool amounts, bool balance)[]
+            {
+                ("קובץ חיוב שנתי", "1",   1, true,  true,  false),
+                ("קובץ הנחות",     "2,3", 2, true,  true,  true),
+                ("תאריכי בקשה",    "4",   4, false, false, false),
+            };
+
+            foreach (int y in new[] { year, year - 1 })
+            {
+                foreach (var imp in imports)
+                {
+                    string title = $"{imp.name} {y}";
+
+                    using var cmd = new SqlCommand($@"
+                        SELECT TOP 1 l.ID, l.ImportType, l.Period, l.FileName, l.ImportDate,
+                               u.FullName, l.FileLines, l.FileAmount, l.OtherYearLines,
+                               l.OtherYearAmount, l.SkippedLines, l.LoadedLines, l.LoadedAmount,
+                               l.UnplacedLines, l.UnplacedAmount, l.Notes,
+                               s.LoadedLines, s.LoadedAmount, s.UnplacedLines, s.UnplacedAmount
+                        FROM   tbImportLog l
+                        LEFT   JOIN tbUsers u ON u.ID = l.UserId
+                        CROSS  APPLY dbo.fnImportSnapshot(@snap, l.Year_) s
+                        WHERE  l.Year_ = @y AND l.ImportType IN ({imp.types})
+                        ORDER  BY l.ImportDate DESC, l.ID DESC", conn);
+                    cmd.Parameters.AddWithValue("@y", y);
+                    cmd.Parameters.AddWithValue("@snap", imp.snapshotType);
+
+                    using var rd = cmd.ExecuteReader();
+                    if (!rd.Read())
+                    {
+                        rd.Close();
+                        // The previous year is shown only when it was logged —
+                        // imports done before migration 0016 have no row.
+                        if (y == year && imp.required)
+                            Add(g, title, CheckStatus.Warning, "אין רישום קליטה לשנה זו",
+                                "הקובץ לא נקלט, או נקלט לפני שהקליטות נרשמו. " +
+                                "קליטה חוזרת של הקובץ תרשום אותו ותאפשר השוואה למסד.");
+                        continue;
+                    }
+
+                    decimal? Dec(int i) => rd.IsDBNull(i) ? null : rd.GetDecimal(i);
+
+                    int? period = rd.IsDBNull(2) ? null : rd.GetInt32(2);
+                    string file = rd.GetString(3);
+                    DateTime when = rd.GetDateTime(4);
+                    string who = rd.IsDBNull(5) ? "" : rd.GetString(5);
+                    int fileLines = rd.GetInt32(6);
+                    decimal? fileAmount = Dec(7);
+                    int otherLines = rd.GetInt32(8);
+                    decimal? otherAmount = Dec(9);
+                    int skipped = rd.GetInt32(10);
+                    int loaded = rd.GetInt32(11);
+                    decimal? loadedAmount = Dec(12);
+                    int unplaced = rd.GetInt32(13);
+                    decimal? unplacedAmount = Dec(14);
+                    string notes = rd.IsDBNull(15) ? "" : rd.GetString(15);
+                    int nowLoaded = rd.GetInt32(16);
+                    decimal? nowAmount = Dec(17);
+                    int nowUnplaced = rd.GetInt32(18);
+                    decimal? nowUnplacedAmount = Dec(19);
+                    rd.Close();
+
+                    // Discounts are negative in the file; shown as the report shows them.
+                    int sign = imp.balance ? -1 : 1;
+                    string Money(decimal? v) =>
+                        !imp.amounts || v is null ? "" : $" ({sign * v.Value:N2})";
+
+                    var status = CheckStatus.Ok;
+                    var problems = new List<string>();
+
+                    // 1. at import time: file = loaded + not loaded + other years
+                    if (imp.balance && fileAmount is not null)
+                    {
+                        decimal accounted = (loadedAmount ?? 0) + (unplacedAmount ?? 0) + (otherAmount ?? 0);
+                        decimal gap = fileAmount.Value - accounted;
+                        if (Math.Abs(gap) >= 1m)
+                        {
+                            status = CheckStatus.Error;
+                            problems.Add($"בזמן הקליטה הקובץ לא התאים למסד: הפרש {sign * gap:N2}");
+                        }
+                    }
+
+                    // 2. today: does the database still hold what the import left?
+                    bool changed = nowLoaded != loaded || nowUnplaced != unplaced
+                        || (imp.amounts && Math.Abs((nowAmount ?? 0) - (loadedAmount ?? 0)) >= 0.01m)
+                        || (imp.amounts && Math.Abs((nowUnplacedAmount ?? 0) - (unplacedAmount ?? 0)) >= 0.01m);
+
+                    // A request dated by a worker afterwards is normal work, not
+                    // a fault — the dates import is reported, not judged.
+                    if (changed && imp.snapshotType != 4)
+                    {
+                        if (status == CheckStatus.Ok) status = CheckStatus.Warning;
+                        problems.Add("הנתונים השתנו מאז הקליטה");
+                    }
+
+                    string detail =
+                        $"{file} · {when:dd/MM/yyyy HH:mm}" + (who.Length > 0 ? $" · {who}" : "") +
+                        (period is not null ? $" · תקופה {period}" : "") +
+                        $" — בקובץ {fileLines:N0} שורות{Money(fileAmount)}" +
+                        (otherLines > 0 ? $", מזה שנה אחרת {otherLines:N0}{Money(otherAmount)}" : "") +
+                        (skipped > 0 ? $", לא קריאות {skipped:N0}" : "") +
+                        $" · נקלטו {loaded:N0}{Money(loadedAmount)}" +
+                        (imp.balance ? $", לא נקלטו {unplaced:N0}{Money(unplacedAmount)}" : "") +
+                        $" · במערכת היום {nowLoaded:N0}{Money(nowAmount)}" +
+                        (imp.balance ? $", לא נקלטו {nowUnplaced:N0}{Money(nowUnplacedAmount)}" : "") +
+                        (notes.Length > 0 ? $" · {notes}" : "");
+
+                    string action = problems.Count == 0
+                        ? (imp.balance ? "הקובץ = נקלטו + לא נקלטו + שנה אחרת, והמסד לא השתנה מאז." : "")
+                        : string.Join(". ", problems) +
+                          (status == CheckStatus.Error
+                              ? " — יש לקלוט את הקובץ שוב, ולפנות לתמיכה אם ההפרש נשאר."
+                              : " — אם לא בוצעה קליטה חוזרת מכוונת, יש לקלוט את הקובץ שוב.");
+
+                    Add(g, title, status, detail, action).WithDetail($@"
+                        SELECT l.ImportDate AS [תאריך], CASE l.ImportType
+                                   WHEN 1 THEN N'חיוב שנתי' WHEN 2 THEN N'הנחות שנה שוטפת'
+                                   WHEN 3 THEN N'הנחות שנה קודמת' ELSE N'תאריכי בקשה' END AS [קליטה],
+                               l.Period AS [תקופה], l.FileName AS [קובץ], u.FullName AS [משתמש],
+                               l.FileLines AS [שורות בקובץ], {sign} * l.FileAmount AS [סכום בקובץ],
+                               l.OtherYearLines AS [שורות שנה אחרת], {sign} * l.OtherYearAmount AS [סכום שנה אחרת],
+                               l.SkippedLines AS [שורות לא קריאות],
+                               l.LoadedLines AS [נקלטו], {sign} * l.LoadedAmount AS [סכום שנקלט],
+                               l.UnplacedLines AS [לא נקלטו], {sign} * l.UnplacedAmount AS [סכום שלא נקלט],
+                               l.Notes AS [הערות]
+                        FROM   tbImportLog l
+                        LEFT   JOIN tbUsers u ON u.ID = l.UserId
+                        WHERE  l.Year_ = @y AND l.ImportType IN ({imp.types})
+                        ORDER  BY l.ImportDate DESC", ("@y", y));
+                }
+            }
+        }
+
+        /// <summary>
+        /// הנחות שנקלטו + הנחות שלא נקלטו = קובץ העירייה. User, 2026-11-13:
+        /// "סיכום הנחות שניתנו" חייב להתאים לקובץ, והשורות שלא נקלטו נשמרות
+        /// ב-tbUnplacedDiscounts (migration 0015) — בקליטת השנה הנוכחית ובקליטת
+        /// השנה הקודמת.
+        /// </summary>
+        private void CheckReconciliation(SqlConnection conn, int year)
+        {
+            const string g = "התאמה לקובץ העירייה";
+
+            try
+            {
+                using var cmd = new SqlCommand(@"
+                    SELECT (SELECT COUNT(*) FROM tbDiscountRequests r
+                            JOIN tbYearlyDiscounts y ON y.ID = r.YearlyDiscountId WHERE y.Year_ = @y),
+                           (SELECT ISNULL(-SUM(r.ActualDiscountAmount), 0) FROM tbDiscountRequests r
+                            JOIN tbYearlyDiscounts y ON y.ID = r.YearlyDiscountId WHERE y.Year_ = @y),
+                           (SELECT COUNT(*) FROM tbUnplacedDiscounts WHERE Year_ = @y),
+                           (SELECT ISNULL(-SUM(Amount), 0) FROM tbUnplacedDiscounts WHERE Year_ = @y),
+                           (SELECT COUNT(*) FROM tbUnplacedDiscounts WHERE Year_ = @y AND Reason = 1),
+                           (SELECT COUNT(*) FROM tbUnplacedDiscounts WHERE Year_ = @y AND Reason = 2),
+                           (SELECT COUNT(*) FROM tbUnplacedDiscounts WHERE Year_ = @y AND Reason = 3);", conn);
+                cmd.Parameters.AddWithValue("@y", year);
+
+                using var rd = cmd.ExecuteReader();
+                rd.Read();
+                int loaded = rd.GetInt32(0);
+                decimal loadedSum = rd.GetDecimal(1);
+                int unplaced = rd.GetInt32(2);
+                decimal unplacedSum = rd.GetDecimal(3);
+                int nonResidential = rd.GetInt32(4), otherOwner = rd.GetInt32(5), noRow = rd.GetInt32(6);
+                rd.Close();
+
+                if (loaded == 0 && unplaced == 0)
+                {
+                    Add(g, $"קובץ ההנחות {year}", CheckStatus.Warning, "לא נקלט",
+                        "יש לקלוט את קובץ ההנחות שניתנו של השנה (אחרי קובץ החיוב).");
+                    return;
+                }
+
+                // No not-loaded line at all is what a file imported before
+                // migration 0015 looks like — a real file of thousands of lines
+                // has always had some (non-residential assets at least).
+                var total = Add(g, $"סה\"כ קובץ ההנחות {year}",
+                    unplaced == 0 ? CheckStatus.Warning : CheckStatus.Ok,
+                    $"{loaded + unplaced:N0} שורות, {loadedSum + unplacedSum:N2} ₪ — " +
+                    $"נקלטו {loaded:N0} ({loadedSum:N2}), לא נקלטו {unplaced:N0} ({unplacedSum:N2})",
+                    unplaced == 0
+                        ? "אין אף שורה שלא נקלטה — כנראה הקובץ נקלט לפני שהשורות שלא נקלטו נשמרו. " +
+                          "יש לקלוט אותו שוב, אחרת \"סיכום הנחות שניתנו\" לא יתאים לקובץ."
+                        : "הסכום צריך להיות שווה לסה\"כ בקובץ העירייה (דוח 203).");
+
+                if (unplaced > 0)
+                    total.WithDetail(@"
+                        SELECT u.AssetNumber AS [מספר נכס], u.ClientNumber AS [מספר לקוח],
+                               u.ClientName AS [שם לקוח], u.AssetKind AS [סוג נכס בקובץ],
+                               k.Name AS [תיאור סוג], u.DiscountCode AS [קוד הנחה],
+                               u.DiscountName AS [שם ההנחה], -u.Amount AS [סכום],
+                               CASE u.Reason WHEN 1 THEN N'נכס שאינו מגורים'
+                                             WHEN 2 THEN N'הנכס רשום על לקוח אחר'
+                                             ELSE N'אין לנכס שורת מגורים' END AS [סיבה],
+                               u.BillingClientNumber AS [לקוח בקובץ החיוב],
+                               u.ImportDate AS [נקלט]
+                        FROM   tbUnplacedDiscounts u
+                        LEFT   JOIN tbGAssetKinds k ON k.Code = u.AssetKind
+                        WHERE  u.Year_ = @y
+                        ORDER  BY u.Reason, u.ClientNumber, u.AssetNumber", ("@y", year));
+
+                // Reasons 2 and 3 are residential discounts the system cannot
+                // check — the worker should look at them; reason 1 is out of
+                // scope by design.
+                if (unplaced > 0)
+                    Add(g, "הנחות מגורים שלא נקלטו",
+                        otherOwner + noRow == 0 ? CheckStatus.Ok : CheckStatus.Warning,
+                        $"בעלות שונה: {otherOwner}, ללא שורת מגורים: {noRow} (ועוד {nonResidential} שאינם מגורים)",
+                        otherOwner + noRow == 0 ? ""
+                            : "הנחות מגורים אלה אינן נבדקות באף דוח. פירוט בגיליון \"חריגים\" של \"סיכום הנחות שניתנו\".");
+            }
+            catch (SqlException ex)
+            {
+                Add(g, "tbUnplacedDiscounts", CheckStatus.Error, ex.Message, DbFixHint);
+            }
+        }
+
+        /// <summary>
+        /// השנה הקודמת לצד השנה הנבחרת: נכסים, הנחות וסכום. בלי השנה הקודמת אין
+        /// עמודות השוואה בדוח, ואין "חיוב שנה קודמת" בבדיקת הנכסים ללא חיוב.
+        /// </summary>
+        private void CheckPreviousYear(SqlConnection conn, int year)
+        {
+            const string g = "שנה קודמת";
+            int prev = year - 1;
+
+            const string sql = @"
+                SELECT (SELECT COUNT(*) FROM tbYearlyDiscounts WHERE Year_ = @y),
+                       (SELECT COUNT(*) FROM tbDiscountRequests r
+                        JOIN tbYearlyDiscounts y ON y.ID = r.YearlyDiscountId WHERE y.Year_ = @y),
+                       (SELECT ISNULL(-SUM(r.ActualDiscountAmount), 0) FROM tbDiscountRequests r
+                        JOIN tbYearlyDiscounts y ON y.ID = r.YearlyDiscountId WHERE y.Year_ = @y);";
+
+            (int assets, int requests, decimal sum) Read(int y)
+            {
+                using var cmd = new SqlCommand(sql, conn);
+                cmd.Parameters.AddWithValue("@y", y);
+                using var rd = cmd.ExecuteReader();
+                rd.Read();
+                return (rd.GetInt32(0), rd.GetInt32(1), rd.GetDecimal(2));
+            }
+
+            var p = Read(prev);
+            var c = Read(year);
+
+            if (p.assets == 0)
+            {
+                Add(g, $"נתוני {prev}", CheckStatus.Warning, "אין נכסים לשנה זו",
+                    $"להשוואה: לקלוט את קובץ החיוב תקופה 1 של {prev} (שנה {prev} ליד הכפתור), " +
+                    "ואחריו את קובץ ההנחות של אותה שנה.");
+                return;
+            }
+
+            Add(g, $"{prev} מול {year}", p.requests > 0 ? CheckStatus.Ok : CheckStatus.Warning,
+                $"נכסים {p.assets:N0} / {c.assets:N0} · הנחות {p.requests:N0} / {c.requests:N0} · " +
+                $"סכום {p.sum:N0} / {c.sum:N0}",
+                p.requests > 0 ? "" : $"נכסי {prev} קיימים אך הנחות {prev} לא נקלטו — יש לקלוט את קובץ ההנחות של השנה הקודמת.")
+                .WithDetail(@"
+                    WITH lines AS (
+                        SELECT y.Year_, r.MunicipalDiscountCode AS Code, -r.ActualDiscountAmount AS Amount, y.ClientId AS Client
+                        FROM   tbDiscountRequests r JOIN tbYearlyDiscounts y ON y.ID = r.YearlyDiscountId
+                        WHERE  y.Year_ IN (@p, @y)
+                    )
+                    SELECT l.Code AS [קוד הנחה], MAX(d.DiscountName) AS [שם ההנחה],
+                           SUM(CASE WHEN l.Year_ = @p THEN l.Amount ELSE 0 END) AS [סכום שנה קודמת],
+                           COUNT(DISTINCT CASE WHEN l.Year_ = @p THEN l.Client END) AS [לקוחות שנה קודמת],
+                           SUM(CASE WHEN l.Year_ = @y THEN l.Amount ELSE 0 END) AS [סכום שנה נבחרת],
+                           COUNT(DISTINCT CASE WHEN l.Year_ = @y THEN l.Client END) AS [לקוחות שנה נבחרת],
+                           SUM(CASE WHEN l.Year_ = @y THEN l.Amount ELSE -l.Amount END) AS [שינוי]
+                    FROM   lines l
+                    LEFT   JOIN tbDiscountsCodes d ON d.MunicipalDiscountCode = l.Code
+                    GROUP  BY l.Code
+                    ORDER  BY ABS(SUM(CASE WHEN l.Year_ = @y THEN l.Amount ELSE -l.Amount END)) DESC",
+                    ("@p", prev), ("@y", year));
+        }
+
+        /// <summary>
+        /// הטבלה של MonicipalYBD (tbGOutstandingBalances): קובץ החיוב תקופה 1
+        /// "פותח" בה את השנה — סוג וגודל של כל נכס בתחילת השנה, שאליהם YBD משווה
+        /// את קובצי החיוב הדו-חודשיים. שנה קודמת לשנה שנפתחה אינה נפתחת, בכוונה.
+        /// </summary>
+        private void CheckCollectionYear(SqlConnection conn, int year)
+        {
+            const string g = "גבייה (YBD)";
+
+            try
+            {
+                int withSize = Scalar(conn,
+                    "SELECT COUNT(*) FROM tbGOutstandingBalances WHERE OriginalYear = @y AND AssetSize IS NOT NULL",
+                    ("@y", year));
+                int lastOpened = Scalar(conn,
+                    "SELECT ISNULL(MAX(OriginalYear), 0) FROM tbGOutstandingBalances WHERE AssetSize IS NOT NULL");
+
+                if (withSize > 0)
+                    Add(g, $"שנת {year} נפתחה", CheckStatus.Ok,
+                        $"{withSize:N0} נכסים עם סוג וגודל של תחילת השנה");
+                else if (year < lastOpened)
+                    Add(g, $"שנת {year} נפתחה", CheckStatus.Ok,
+                        $"לא נפתחה — שנה קודמת לשנה שנפתחה ({lastOpened}), ואינה נפתחת בכוונה");
+                else
+                    Add(g, $"שנת {year} נפתחה", CheckStatus.Warning, "לא נפתחה",
+                        $"קובץ החיוב תקופה 1 של {year} פותח אותה. עד אז YBD אינו יכול להשוות שינויי סוג וגודל.");
+
+                int approvals = Scalar(conn,
+                    "SELECT COUNT(*) FROM tbGChargeChangeApprovals WHERE Year_ = @y", ("@y", year));
+
+                var approvalsCheck = Add(g, "שינויי סוג וגודל שאושרו", CheckStatus.Ok,
+                    approvals == 0 ? "אין" : $"{approvals:N0} נכסים",
+                    "מאושרים במסך \"השוואת חיוב – שינויי סוג וגודל\" ב-YBD. נמחקים כשנפתחת השנה הבאה.");
+
+                if (approvals > 0)
+                    approvalsCheck.WithDetail(@"
+                        SELECT ClientNumber AS [מספר לקוח], AssetNumber AS [מספר נכס],
+                               ApprovedSize AS [גודל שאושר], SizeApprovedBy AS [אושר ע""י (גודל)],
+                               SizeApprovedAt AS [תאריך (גודל)],
+                               ApprovedKind AS [סוג שאושר], KindApprovedBy AS [אושר ע""י (סוג)],
+                               KindApprovedAt AS [תאריך (סוג)]
+                        FROM   tbGChargeChangeApprovals
+                        WHERE  Year_ = @y
+                        ORDER  BY ClientNumber, AssetNumber", ("@y", year));
+            }
+            catch (SqlException ex)
+            {
+                Add(g, "tbGOutstandingBalances", CheckStatus.Error, ex.Message,
+                    "הטבלאות שייכות ל-MonicipalYBD. " + DbFixHint);
+            }
+        }
+
         private void CheckFolders()
         {
             const string g = "תיקיות";
@@ -471,6 +973,7 @@ namespace MunicipalDiscount
                 ("הנחות שנה קודמת",     ManParameters.PreviousDiscountPath),
                 ("מדרגות הכנסה",        ManParameters.IncomeCriteriaPath),
                 ("קודי הנחה",           ManParameters.DiscountCodesPath),
+                ("תנועות הנחות מבחן הכנסה", ManParameters.RequestDatesPath),
                 ("דוחות",               ManParameters.ReportsPath),
             };
 
@@ -983,6 +1486,11 @@ namespace MunicipalDiscount
             // AdjustToContents על שם לקוח ארוך מייצר עמודה ברוחב מסך.
             for (int c = 1; c <= table.Columns.Count; c++)
                 if (sheet.Column(c).Width > 42) sheet.Column(c).Width = 42;
+
+            // ... and the text that no longer fits goes on to more lines in the
+            // cell (Excel grows the row), as on the screen.
+            range.Style.Alignment.WrapText = true;
+            range.Style.Alignment.Vertical = XLAlignmentVerticalValues.Top;
         }
 
         /// <summary>
@@ -1131,8 +1639,41 @@ namespace MunicipalDiscount
             catch { }
         }
 
+        // Widths only — not the grid's whole saved layout, which also stores
+        // which columns are visible and so hides a column added in a later
+        // version (frDiscountsCodes ran into exactly that).
+        private void RestoreColumnWidths()
+        {
+            try
+            {
+                if (!File.Exists(ColumnsFilePath)) return;
+                foreach (string line in File.ReadAllLines(ColumnsFilePath))
+                {
+                    string[] parts = line.Split('=');
+                    if (parts.Length == 2
+                        && viewChecks.Columns[parts[0]] is { } column
+                        && int.TryParse(parts[1], out int width) && width > 10)
+                        column.Width = width;
+                }
+            }
+            catch { }
+        }
+
+        private void SaveColumnWidths()
+        {
+            try
+            {
+                Directory.CreateDirectory(Path.GetDirectoryName(ColumnsFilePath)!);
+                File.WriteAllLines(ColumnsFilePath, viewChecks.Columns
+                    .Cast<DevExpress.XtraGrid.Columns.GridColumn>()
+                    .Select(col => $"{col.FieldName}={col.Width}"));
+            }
+            catch { }
+        }
+
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
+            SaveColumnWidths();
             try
             {
                 if (this.WindowState == FormWindowState.Normal)

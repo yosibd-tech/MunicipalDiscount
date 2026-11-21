@@ -117,23 +117,30 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <assembly alias="DevExpress.Data.v25.2" name="DevExpress.Data.v25.2, Culture=neutral, PublicKeyToken=b88d1754d700e49a" />
-  <data name="UserPermissionsForm.IconOptions.SvgImage" type="DevExpress.Utils.Svg.SvgImage, DevExpress.Data.v25.2" mimetype="application/x-microsoft.net.object.bytearray.base64">
-    <value>
-        AAEAAAD/////AQAAAAAAAAAMAgAAAFlEZXZFeHByZXNzLkRhdGEudjI1LjIsIFZlcnNpb249MjUuMi4z
-        LjAsIEN1bHR1cmU9bmV1dHJhbCwgUHVibGljS2V5VG9rZW49Yjg4ZDE3NTRkNzAwZTQ5YQUBAAAAHURl
-        dkV4cHJlc3MuVXRpbHMuU3ZnLlN2Z0ltYWdlAQAAAAREYXRhBwICAAAACQMAAAAPAwAAAIwCAAAC77u/
-        PD94bWwgdmVyc2lvbj0nMS4wJyBlbmNvZGluZz0nVVRGLTgnPz4NCjxzdmcgd2lkdGg9IjMycHgiIGhl
-        aWdodD0iMzJweCIgdmlld0JveD0iMCAwIDMyIDMyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAw
-        MC9zdmciPg0KICA8c3R5bGUgdHlwZT0idGV4dC9jc3MiPi5CbHVle2ZpbGw6IzExNzdENzt9LlllbGxv
-        d3tmaWxsOiNGRkIxMTU7fS5SZWR7ZmlsbDojRDExQzFDO30uR3JlZW57ZmlsbDojMDM5QzIzO30uQmxh
-        Y2t7ZmlsbDojNzI3MjcyO30uV2hpdGV7ZmlsbDojRkZGRkZGO30uc3Qwe29wYWNpdHk6MC41O30uc3Qx
-        e29wYWNpdHk6MC43NTt9PC9zdHlsZT4NCiAgPGNpcmNsZSBjeD0iMTIiIGN5PSI5IiByPSI0LjUiIGNs
-        YXNzPSJCbHVlIiAvPg0KICA8cGF0aCBkPSJNMyAyNSBDMyAxOCAyMSAxOCAyMSAyNSBMMjEgMjcgTDMg
-        MjcgWiIgY2xhc3M9IkJsdWUiIC8+DQogIDxwYXRoIGQ9Ik0yMiAxMyBMMjkgMTUuNSBMMjkgMjEgQzI5
-        IDI1IDI1LjUgMjcuNSAyMiAyOC41IEMxOC41IDI3LjUgMTUgMjUgMTUgMjEgTDE1IDE1LjUgWiIgY2xh
-        c3M9IkdyZWVuIiAvPg0KICA8cG9seWdvbiBwb2ludHM9IjE4LDIxIDIwLjUsMjMuNSAyNSwxOCAyNi41
-        LDE5LjUgMjAuNSwyNiAxNi41LDIyLjUiIGNsYXNzPSJXaGl0ZSIgLz4NCjwvc3ZnPgs=
-</value>
+  <data name="memoHelp.EditValue" xml:space="preserve">
+    <value>מה התוכנה עושה
+התוכנה מנהלת את הנחות הארנונה למגורים של העירייה. היא קולטת מהמערכת העירונית את קובץ החיוב השנתי ואת קובצי ההנחות, מחשבת לכל נכס את ההנחה שמגיעה לו לפי קוד ההנחה, התעריף שבתוקף ותאריך הבקשה, ומפיקה דוחות שמשווים בין ההנחה שניתנה בפועל לבין המגיע – כדי לאתר הנחות שאינן תקינות.
+בדיקת הזכאות של התושבים (מבחן הכנסה) נעשית באתר האינטרנט של המערכת. התוכנה הזו משמשת לקליטה, לטבלאות ולדוחות.
+
+סדר הקליטה בכל שנה
+1. טבלאות המערכת – רק כשמשהו השתנה: קודי הנחות ותעריפים, קריטריונים למבחן הכנסה לשנה החדשה, שכר מינימום. שינוי תעריף נרשם כגרסה חדשה עם תאריך תחילת תוקף – לא דורסים את הקודמת.
+2. יבוא חיוב שנתי (חיוב ראשון) – תמיד ראשון. קובץ החיוב קובע אילו לקוחות ונכסים קיימים בשנה, וכל שאר הקליטות נתלות בו.
+3. יבוא נתוני הנחות שנה שוטפת (במטרו דוח 203) – ההנחות שהעירייה נתנה בפועל.
+4. קליטת תאריכים מקובץ תנועות (מסך 217) – תאריך הבקשה של כל הנחה, שקובע איזה תעריף חל עליה.
+5. עדכון תאריכי בקשה ידני – לבקשות שנשארו בלי תאריך, מתוך מסמך הבקשה.
+6. דוחות – סיכום הנחות שניתנו, ניתוח הנחות מול המגיע.
+יבוא נתוני הנחות ש.קודמת אינו שלב בסדר הזה – רק כשצריך לקלוט נתוני הנחות של שנה קודמת.
+
+הערות חשובות
+• לפני כל יבוא – לבדוק את השנה שבתיבה שליד הכפתור.
+• אחרי כל קליטה – לפתוח את ״דוח מעקב תפקוד מערכת״: שם מושווה הסכום שבקובץ לסכום שנקלט.
+• קובץ החיוב חייב להיות של תקופה 1; קובץ של תקופה אחרת נדחה.
+• קליטה חוזרת של קובץ אינה מכפילה נתונים, ואינה מוחקת החלטות שעובד כבר קבע.
+• קובץ הנחות השנה השוטפת נמחק מהתיקייה אחרי קליטה מוצלחת.
+• אין העברה משנה לשנה: כל שנה מתחילה מחדש, וכל בקשה נבדקת מחדש.
+• הנחות שאינן למגורים (עסקים, מוסדות) אינן נקלטות לטבלאות, אבל נרשמות ומופיעות בדוח הסיכום – כך שהדוח מתאים לקובץ העירייה.
+• בקשה שנשארה בלי תאריך – לבדוק קודם בקובץ התנועות אם הקוד שלה שונה אחרי דוח 203.
+• קליטת קודים ותעריפים מאקסל מחליפה את כל הקודים – הקבצים הם התמונה המלאה, לא תוספת.
+• לפני שליחת מכתבים על הנחה לא חוקית – לבדוק את השורות בדוח הניתוח.</value>
   </data>
 </root>

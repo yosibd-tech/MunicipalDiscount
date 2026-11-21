@@ -117,23 +117,4 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <assembly alias="DevExpress.Data.v25.2" name="DevExpress.Data.v25.2, Culture=neutral, PublicKeyToken=b88d1754d700e49a" />
-  <data name="LoginForm.IconOptions.SvgImage" type="DevExpress.Utils.Svg.SvgImage, DevExpress.Data.v25.2" mimetype="application/x-microsoft.net.object.bytearray.base64">
-    <value>
-        AAEAAAD/////AQAAAAAAAAAMAgAAAFlEZXZFeHByZXNzLkRhdGEudjI1LjIsIFZlcnNpb249MjUuMi4z
-        LjAsIEN1bHR1cmU9bmV1dHJhbCwgUHVibGljS2V5VG9rZW49Yjg4ZDE3NTRkNzAwZTQ5YQUBAAAAHURl
-        dkV4cHJlc3MuVXRpbHMuU3ZnLlN2Z0ltYWdlAQAAAAREYXRhBwICAAAACQMAAAAPAwAAAHMCAAAC77u/
-        PD94bWwgdmVyc2lvbj0nMS4wJyBlbmNvZGluZz0nVVRGLTgnPz4NCjxzdmcgd2lkdGg9IjMycHgiIGhl
-        aWdodD0iMzJweCIgdmlld0JveD0iMCAwIDMyIDMyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAw
-        MC9zdmciPg0KICA8c3R5bGUgdHlwZT0idGV4dC9jc3MiPi5CbHVle2ZpbGw6IzExNzdENzt9LlllbGxv
-        d3tmaWxsOiNGRkIxMTU7fS5SZWR7ZmlsbDojRDExQzFDO30uR3JlZW57ZmlsbDojMDM5QzIzO30uQmxh
-        Y2t7ZmlsbDojNzI3MjcyO30uV2hpdGV7ZmlsbDojRkZGRkZGO30uc3Qwe29wYWNpdHk6MC41O30uc3Qx
-        e29wYWNpdHk6MC43NTt9PC9zdHlsZT4NCiAgPHBhdGggZD0iTTEwIDE2IEwxMCAxMSBDMTAgNSAyMiA1
-        IDIyIDExIEwyMiAxNiBMMTkgMTYgTDE5IDExIEMxOSA4IDEzIDggMTMgMTEgTDEzIDE2IFoiIGNsYXNz
-        PSJCbGFjayBzdDEiIC8+DQogIDxyZWN0IHg9IjgiIHk9IjE1IiB3aWR0aD0iMTYiIGhlaWdodD0iMTMi
-        IHJ4PSIyIiBjbGFzcz0iQmx1ZSIgLz4NCiAgPGNpcmNsZSBjeD0iMTYiIGN5PSIyMCIgcj0iMi4yIiBj
-        bGFzcz0iV2hpdGUiIC8+DQogIDxyZWN0IHg9IjE1IiB5PSIyMCIgd2lkdGg9IjIiIGhlaWdodD0iNSIg
-        Y2xhc3M9IldoaXRlIiAvPg0KPC9zdmc+Cw==
-</value>
-  </data>
 </root>

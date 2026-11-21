@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <style type="text/css">.Blue{fill:#1177D7;}.Yellow{fill:#FFB115;}.Red{fill:#D11C1C;}.Green{fill:#039C23;}.Black{fill:#727272;}.White{fill:#FFFFFF;}.st0{opacity:0.5;}.st1{opacity:0.75;}</style>
+<path class="Blue" d="M5 3 a1.4 1.4 0 0 1 1.4 -1.4 h6.6 l4.5 4.5 v6.6 a1.4 1.4 0 0 1 -1.4 1.4 h-10.3 a1.4 1.4 0 0 1 -1.4 -1.4 Z"/>
+<path class="White" d="M13 1.6 v3.4 a1.4 1.4 0 0 0 1.4 1.4 h3.4 Z"/>
+<path class="Blue" d="M20 8 h8 M24.5 4 l4 4 -4 4" fill="none" stroke="#1177D7" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+<text x="16" y="26.5" font-family="Arial" font-size="9.5" font-weight="bold" letter-spacing="1" class="Blue" text-anchor="middle">XLS</text>
+</svg>

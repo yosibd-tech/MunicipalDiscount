@@ -1,4 +1,4 @@
-using DevExpress.XtraEditors;
+﻿using DevExpress.XtraEditors;
 using MunicipalDiscount.Classes;
 using System;
 using System.Data;
@@ -275,6 +275,8 @@ namespace MunicipalDiscount
 
         private void btnSave_Click(object sender, EventArgs e)
         {
+            // A ribbon button does not take the focus: commit the box being typed in.
+            Validate();
             Cursor.Current = Cursors.WaitCursor;
             try
             {

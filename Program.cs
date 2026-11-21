@@ -21,6 +21,12 @@ namespace MunicipalDiscount
             // Apply TheBezier skin for consistent modern look
             UserLookAndFeel.Default.SetSkinStyle(SkinSvgPalette.Bezier.OfficeColorful);
 
+            // כל חלוניות העזרה (Hint / SuperTip) של כל הכפתורים והסרגלים — מימין
+            // לשמאל. כולן מוצגות דרך בקר ברירת המחדל, ולכן שורה אחת מכסה גם
+            // חלוניות שיתווספו בעתיד בדיזיינר.
+            DevExpress.Utils.ToolTipController.DefaultController.BeforeShow +=
+                (s, e) => e.RightToLeft = true;
+
             // עברית לכל מחרוזות הרשת ולחלון הסינון של העמודה. שני מתרגמים
             // נפרדים: חלון הסינון בסגנון אקסל אינו קורא את מחרוזות הרשת אלא
             // את אלה של FilterUIElementLocalizer, ולכן נשאר באנגלית עד עכשיו.
@@ -101,6 +107,17 @@ namespace MunicipalDiscount
             // Ensure managed import folders exist (English names on disk, Hebrew
             // display names in Explorer via desktop.ini). Runs every launch.
             MunicipalDiscount.Classes.FolderNames.EnsureAll();
+
+            // Opened from MonicipalYBD's "הנחות" button: already logged in there
+            // (LoginTicket). Otherwise — started directly — the login screen.
+            if (LoginTicket.TryLogin(out int ticketUserId, out string ticketCard, out string ticketName))
+            {
+                SessionData.SetUser(ticketUserId, ticketCard, ticketName);
+                PermissionManager.LoadPermissions(ticketUserId);
+                ManParameters.Load();
+                Application.Run(new MainForm());
+                return;
+            }
 
             // Show login form
             using (LoginForm loginForm = new LoginForm())

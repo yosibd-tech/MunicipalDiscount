@@ -1,4 +1,4 @@
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using Microsoft.Data.SqlClient;
 
 namespace MunicipalDiscount.Classes
@@ -39,8 +39,18 @@ namespace MunicipalDiscount.Classes
         // "דוחות" that Explorer shows. Defaulted rather than left null, so a
         // report still lands somewhere sensible if the row, or the database,
         // is missing.
-        public const string DefaultReportsPath = @"C:\MunicipalDiscount\Reports";
+        public static readonly string DefaultReportsPath =
+            System.IO.Path.Combine(FolderNames.WorkRoot, "Reports");
         public static string ReportsPath { get; private set; } = DefaultReportsPath;
+        // The movements export (RM_ENTRIES) that barButImportRequestDates reads
+        // for the request dates of income-test discounts. Its own folder (user,
+        // 2026-11-14), guaranteed like the reports folder; a RequestDatesPath
+        // row overrides the path.
+        public static readonly string DefaultRequestDatesPath =
+            System.IO.Path.Combine(FolderNames.WorkRoot, "Import", "IncomeTestDiscountMovements");
+        public const string RequestDatesHebrewName = "יבוא קובץ תנועות הנחות מבחן הכנסה";
+        public static string RequestDatesPath { get; private set; } = DefaultRequestDatesPath;
+
         public static int DiscountExcelHeaderRowNum { get; private set; } = 1;
         public static int BllingExcelHeaderRowNum { get; private set; } = 1;
 
@@ -80,6 +90,10 @@ namespace MunicipalDiscount.Classes
                 string reports = Get(values, "ReportsPath");
                 if (!string.IsNullOrWhiteSpace(reports))
                     ReportsPath = reports;
+
+                string requestDates = Get(values, "RequestDatesPath");
+                if (!string.IsNullOrWhiteSpace(requestDates))
+                    RequestDatesPath = requestDates;
                 DiscountExcelHeaderRowNum     = GetInt(values, "DiscountExcelHeaderRowNum", 1);
                 BllingExcelHeaderRowNum       = GetInt(values, "BllingExcelHeaderRowNum", 1);
             }

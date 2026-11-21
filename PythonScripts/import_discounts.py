@@ -45,9 +45,15 @@ import sys
 import pandas as pd
 import pyodbc
 
+# The app reads this script's output as UTF-8 (the column names it echoes,
+# and the Hebrew messages, are Hebrew).
+sys.stdout.reconfigure(encoding='utf-8')
+sys.stderr.reconfigure(encoding='utf-8')
+
 # מחרוזת החיבור מגיעה מ-appsettings.json ומפוענחת ב-DPAPI —
 # אין סיסמה בקוד. ראה db_config.py.
 from db_config import CONN_STR
+from import_log import write_import_log, PREVIOUS_YEAR_DISCOUNTS
 
 
 def main():
@@ -164,6 +170,13 @@ def main():
         print("WARNING: 'שנה מקורית' not found — retroactive grants cannot be "
               "filtered out and may be imported as this year's discounts")
 
+    # "סוג נכס" — not needed to load a line; kept with a line that is NOT
+    # loaded (tbUnplacedDiscounts) to tell a non-residential asset from a
+    # missing one. Same as the current-year import.
+    kind_col = next((c for c in df.columns if clean(c) == 'סוג נכס'), None)
+    if kind_col is not None:
+        rename_map[kind_col] = 'AssetKind'
+
     df = df.rename(columns=rename_map)[list(rename_map.values())].copy()
 
     df['ClientNumber'] = df['ClientNumber'].astype(str).str.strip()
@@ -179,11 +192,24 @@ def main():
         df['DiscountAmount'] = pd.to_numeric(df['DiscountAmount'], errors='coerce')
     if 'Area' in df.columns:
         df['Area'] = pd.to_numeric(df['Area'], errors='coerce')
+    if 'AssetKind' in df.columns:
+        df['AssetKind'] = pd.to_numeric(df['AssetKind'], errors='coerce')
 
     print(f"After column mapping: {len(df)} rows")
     if df.empty:
         print("Nothing to import.")
         sys.exit(1)
+
+    # What the file held, per year, for tbImportLog: every mapped line,
+    # retroactive grants included (they are logged apart as "other year").
+    def amount_sum(frame):
+        if 'DiscountAmount' not in frame.columns:
+            return 0.0
+        return float(frame['DiscountAmount'].fillna(0).sum())
+
+    file_stats = {int(y): {'lines': len(g), 'amount': amount_sum(g),
+                           'other_lines': 0, 'other_amount': 0.0}
+                  for y, g in df.groupby('Year_')}
 
     # שנה מקורית שאינה שנת השורה — הנחה רטרואקטיבית, ואינה הנחה של השנה הזו.
     #
@@ -203,6 +229,9 @@ def main():
             dropped = sorted(original[retroactive].astype(int).unique().tolist())
             print(f"Retroactive grants skipped: {int(retroactive.sum())} "
                   f"(original year {', '.join(str(y) for y in dropped)})")
+            for y, g in df[retroactive].groupby('Year_'):
+                file_stats[int(y)]['other_lines'] += len(g)
+                file_stats[int(y)]['other_amount'] += amount_sum(g)
             df = df[~retroactive]
 
         df = df.drop(columns=['OriginalYear'])
@@ -271,6 +300,9 @@ def main():
                   AND  r.Status = 0
                 """, year)
             removed += cursor.rowcount
+            # the not-loaded lines of an earlier import of this year are
+            # replaced too, like the requests
+            cursor.execute("DELETE FROM tbUnplacedDiscounts WHERE Year_ = ?", year)
         print(f"Removed {removed} untouched requests from a previous import of {years}")
 
         # ── 6. One row of the file at a time: client, year row, request ──
@@ -331,7 +363,12 @@ def main():
                     client_id, year, asset_number, asset_number)
                 year_row = cursor.fetchone()
                 if not year_row:
-                    unplaced.append((client_number, asset_number))
+                    discount_code = number(r, 'DiscountCode')
+                    unplaced.append((client_number, asset_number, year,
+                                     text(r, 'ClientName', 255), whole(r, 'AssetKind'),
+                                     int(discount_code) if discount_code else None,
+                                     text(r, 'DiscountName', 255),
+                                     number(r, 'DiscountAmount') or 0.0))
                     continue
 
                 yearly_id = year_row[0]
@@ -374,24 +411,93 @@ def main():
         if skipped:
             raise RuntimeError(f"{skipped} rows failed — nothing was written")
 
+        # Not one grant found its property: the year has no property rows at
+        # all, because its billing file was never imported. Reporting that as
+        # a success hid it (2026-11-13, a 2025 file "imported" with no change),
+        # so roll back the client refreshes too and say what is missing.
+        if requests_added == 0 and unplaced:
+            conn.rollback()
+            conn.close()
+            print(f"לא נקלטה אף הנחה: לאף אחת מ-{len(unplaced)} השורות בקובץ "
+                  f"אין נכס בשנת {', '.join(str(y) for y in years)}.")
+            print("הנכסים של שנה נוצרים רק בקליטת קובץ החיוב השנתי (תקופה 1) של אותה שנה. "
+                  "יש לקלוט אותו קודם, ואחר כך את קובץ ההנחות. דבר לא נשמר.")
+            sys.exit(1)
+
+        # Grants with no property to hang on are kept in tbUnplacedDiscounts,
+        # so "סיכום הנחות שניתנו" adds up to the municipal file for this year
+        # too and lists them on its "חריגים" sheet. The reason is decided with
+        # the same SQL as DiscountRepository.InsertUnplacedDiscount (the
+        # current-year import): 2 = the asset is under another client,
+        # 1 = not residential, 3 = no residential year row at all.
+        by_reason = {1: [0, 0.0], 2: [0, 0.0], 3: [0, 0.0]}
+        for (client_number, asset_number, year, client_name, kind,
+             code, code_name, amount) in unplaced:
+            cursor.execute(
+                """
+                -- without it the INSERT's row count comes back first, and
+                -- fetchone() below finds no result set ("Previous SQL was not
+                -- a query")
+                SET NOCOUNT ON;
+
+                DECLARE @year INT = ?, @client NVARCHAR(20) = ?, @name NVARCHAR(255) = ?,
+                        @asset NVARCHAR(20) = ?, @kind INT = ?, @code INT = ?,
+                        @codeName NVARCHAR(255) = ?, @amount DECIMAL(18,2) = ?,
+                        @userId INT = ?;
+
+                DECLARE @owners NVARCHAR(200) =
+                    (SELECT STRING_AGG(c.ClientNumber, N', ')
+                     FROM   tbYearlyDiscounts y
+                     INNER  JOIN tbClients c ON c.ID = y.ClientId
+                     WHERE  y.Year_ = @year AND y.AssetNumber = @asset
+                       AND  c.ClientNumber <> @client);
+
+                DECLARE @reason TINYINT =
+                    CASE WHEN @owners IS NOT NULL THEN 2
+                         WHEN @kind IS NOT NULL
+                              AND NOT EXISTS (SELECT 1 FROM tbGAssetKinds k
+                                              WHERE k.Code = @kind AND k.Category = N'מגורים')
+                              THEN 1
+                         ELSE 3 END;
+
+                INSERT INTO tbUnplacedDiscounts
+                       (Year_, ClientNumber, ClientName, AssetNumber, AssetKind,
+                        DiscountCode, DiscountName, Amount, Reason, BillingClientNumber, UserId)
+                VALUES (@year, @client, @name, @asset, @kind,
+                        @code, @codeName, @amount, @reason, @owners, @userId);
+
+                SELECT @reason;
+                """,
+                year, client_number, client_name, asset_number, kind,
+                code, code_name, amount, user_db_id)
+            reason = int(cursor.fetchone()[0])
+            by_reason[reason][0] += 1
+            by_reason[reason][1] += amount
+
+        for year in years:
+            st = file_stats.get(int(year), {'lines': 0, 'amount': 0.0,
+                                            'other_lines': 0, 'other_amount': 0.0})
+            write_import_log(cursor, PREVIOUS_YEAR_DISCOUNTS, int(year), file_path, user_db_id,
+                             st['lines'], st['amount'], st['other_lines'], st['other_amount'],
+                             notes=f"נקלטו {requests_added}, לא נקלטו {len(unplaced)}, "
+                                   f"לקוחות חדשים {clients_added}")
+
         conn.commit()
         print(f"Import complete: {clients_added} new citizens "
               f"(citizens already on file were kept and their details refreshed), "
               f"{requests_added} requests.")
 
-        # Grants with no property to hang on. Named rather than counted: each one
-        # is either a non-residential property - correctly out of scope - or a
-        # sign the billing file for this year has not been imported yet, and the
-        # two need telling apart.
         if unplaced:
-            print(f"NOT IMPORTED: {len(unplaced)} grants have no matching property "
-                  f"for {years}. The billing import creates the properties and must "
-                  f"run first; a grant still missing afterwards is on a "
-                  f"non-residential property and is out of scope.")
-            for client_number, asset_number in unplaced[:20]:
-                print(f"   client {client_number}, asset {asset_number}")
-            if len(unplaced) > 20:
-                print(f"   ... and {len(unplaced) - 20} more")
+            total = sum(a for *_, a in unplaced)
+            print(f"שורות שלא נקלטו להנחות: {len(unplaced)} בסך {abs(total):,.2f} "
+                  f"— נשמרו לדוח 'סיכום הנחות שניתנו' (גיליון חריגים):")
+            labels = {1: 'נכס שאינו מגורים',
+                      2: 'הנכס רשום על לקוח אחר (החלפת בעלים)',
+                      3: 'אין לנכס שורת מגורים בשנה'}
+            for reason in (1, 2, 3):
+                count, amount = by_reason[reason]
+                if count:
+                    print(f"   {labels[reason]}: {count} בסך {abs(amount):,.2f}")
 
     except Exception as e:
         conn.rollback()

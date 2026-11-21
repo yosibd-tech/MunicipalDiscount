@@ -24,6 +24,22 @@ namespace MunicipalDiscount
         private void InitializeComponent()
         {
             System.ComponentModel.ComponentResourceManager resources = new System.ComponentModel.ComponentResourceManager(typeof(MinimumWageForm));
+            DevExpress.Utils.SuperToolTip superToolTip1 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem1 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem1 = new DevExpress.Utils.ToolTipItem();
+            DevExpress.Utils.SuperToolTip superToolTip2 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem2 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem2 = new DevExpress.Utils.ToolTipItem();
+            DevExpress.Utils.SuperToolTip superToolTip3 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem3 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem3 = new DevExpress.Utils.ToolTipItem();
+            ribbonControl = new DevExpress.XtraBars.Ribbon.RibbonControl();
+            btnSave = new DevExpress.XtraBars.BarButtonItem();
+            btnDelete = new DevExpress.XtraBars.BarButtonItem();
+            btnClose = new DevExpress.XtraBars.BarButtonItem();
+            ribbonPageMain = new DevExpress.XtraBars.Ribbon.RibbonPage();
+            rpgRows = new DevExpress.XtraBars.Ribbon.RibbonPageGroup();
+            rpgScreen = new DevExpress.XtraBars.Ribbon.RibbonPageGroup();
             grpDetails = new GroupControl();
             txtValidityDate = new TextEdit();
             lblValidityDate = new LabelControl();
@@ -32,26 +48,102 @@ namespace MunicipalDiscount
             colID = new DevExpress.XtraGrid.Columns.GridColumn();
             colValidityDate = new DevExpress.XtraGrid.Columns.GridColumn();
             colMinimumWage = new DevExpress.XtraGrid.Columns.GridColumn();
-            panelButtons = new PanelControl();
-            flowButtons = new FlowLayoutPanel();
-            btnSave = new SimpleButton();
-            btnDelete = new SimpleButton();
-            btnClose = new SimpleButton();
             grpList = new GroupControl();
             gridControl = new GridControl();
             gridView = new GridView();
+            ((System.ComponentModel.ISupportInitialize)ribbonControl).BeginInit();
             ((System.ComponentModel.ISupportInitialize)grpDetails).BeginInit();
             grpDetails.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)txtValidityDate.Properties).BeginInit();
             ((System.ComponentModel.ISupportInitialize)txtMinimumWage.Properties).BeginInit();
-            ((System.ComponentModel.ISupportInitialize)panelButtons).BeginInit();
-            panelButtons.SuspendLayout();
-            flowButtons.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)grpList).BeginInit();
             grpList.SuspendLayout();
             ((System.ComponentModel.ISupportInitialize)gridControl).BeginInit();
             ((System.ComponentModel.ISupportInitialize)gridView).BeginInit();
             SuspendLayout();
+            // 
+            // ribbonControl
+            // 
+            ribbonControl.AllowMinimizeRibbon = false;
+            ribbonControl.ExpandCollapseItem.Id = 0;
+            ribbonControl.Items.AddRange(new DevExpress.XtraBars.BarItem[] { ribbonControl.ExpandCollapseItem, btnSave, btnDelete, btnClose });
+            ribbonControl.Location = new System.Drawing.Point(0, 0);
+            ribbonControl.MaxItemId = 4;
+            ribbonControl.Name = "ribbonControl";
+            ribbonControl.Pages.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPage[] { ribbonPageMain });
+            ribbonControl.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonControlStyle.Office2019;
+            ribbonControl.RightToLeft = System.Windows.Forms.RightToLeft.Yes;
+            ribbonControl.ShowApplicationButton = DevExpress.Utils.DefaultBoolean.False;
+            ribbonControl.ShowDisplayOptionsMenuButton = DevExpress.Utils.DefaultBoolean.False;
+            ribbonControl.ShowExpandCollapseButton = DevExpress.Utils.DefaultBoolean.False;
+            ribbonControl.ShowPageHeadersMode = DevExpress.XtraBars.Ribbon.ShowPageHeadersMode.Hide;
+            ribbonControl.ShowQatLocationSelector = false;
+            ribbonControl.ShowToolbarCustomizeItem = false;
+            ribbonControl.Size = new System.Drawing.Size(719, 104);
+            ribbonControl.Toolbar.ShowCustomizeItem = false;
+            ribbonControl.ToolbarLocation = DevExpress.XtraBars.Ribbon.RibbonQuickAccessToolbarLocation.Hidden;
+            // 
+            // btnSave
+            // 
+            btnSave.Caption = "שמור";
+            btnSave.Id = 1;
+            btnSave.Name = "btnSave";
+            toolTipTitleItem1.Text = "שמור";
+            toolTipItem1.Text = "שמירת שכר המינימום ותאריך תחילת התוקף שהוקלדו.";
+            superToolTip1.Items.Add(toolTipTitleItem1);
+            superToolTip1.Items.Add(toolTipItem1);
+            btnSave.SuperTip = superToolTip1;
+            btnSave.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
+            btnSave.ItemClick += btnSave_Click;
+            // 
+            // btnDelete
+            // 
+            btnDelete.Caption = "מחק";
+            btnDelete.Id = 2;
+            btnDelete.Name = "btnDelete";
+            toolTipTitleItem2.Text = "מחק";
+            toolTipItem2.Text = "מחיקת השורה הנבחרת ברשימה.";
+            superToolTip2.Items.Add(toolTipTitleItem2);
+            superToolTip2.Items.Add(toolTipItem2);
+            btnDelete.SuperTip = superToolTip2;
+            btnDelete.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
+            btnDelete.ItemClick += btnDelete_Click;
+            // 
+            // btnClose
+            // 
+            btnClose.Caption = "סגור";
+            btnClose.Id = 3;
+            btnClose.Name = "btnClose";
+            toolTipTitleItem3.Text = "סגור";
+            toolTipItem3.Text = "סגירת המסך.";
+            superToolTip3.Items.Add(toolTipTitleItem3);
+            superToolTip3.Items.Add(toolTipItem3);
+            btnClose.SuperTip = superToolTip3;
+            btnClose.RibbonStyle = DevExpress.XtraBars.Ribbon.RibbonItemStyles.Large;
+            btnClose.ItemClick += btnClose_Click;
+            // 
+            // ribbonPageMain
+            // 
+            ribbonPageMain.Groups.AddRange(new DevExpress.XtraBars.Ribbon.RibbonPageGroup[] { rpgRows, rpgScreen });
+            ribbonPageMain.Name = "ribbonPageMain";
+            ribbonPageMain.Text = "פעולות";
+            // 
+            // rpgRows
+            // 
+            rpgRows.AllowTextClipping = false;
+            rpgRows.ItemLinks.Add(btnSave);
+            rpgRows.ItemLinks.Add(btnDelete);
+            rpgRows.Name = "rpgRows";
+            rpgRows.ShowCaptionButton = false;
+            rpgRows.Text = "שכר מינימום";
+            // 
+            // rpgScreen
+            // 
+            rpgScreen.AllowTextClipping = false;
+            rpgScreen.ItemLinks.Add(btnClose);
+            rpgScreen.Name = "rpgScreen";
+            rpgScreen.ShowCaptionButton = false;
+            rpgScreen.Text = "מסך";
             // 
             // grpDetails
             // 
@@ -65,7 +157,7 @@ namespace MunicipalDiscount
             grpDetails.Controls.Add(lblValidityDate);
             grpDetails.Controls.Add(txtMinimumWage);
             grpDetails.Controls.Add(lblMinimumWage);
-            grpDetails.Location = new Point(0, 0);
+            grpDetails.Location = new Point(0, 104);
             grpDetails.Name = "grpDetails";
             grpDetails.RightToLeft = RightToLeft.Yes;
             grpDetails.ShowCaption = false;
@@ -135,59 +227,6 @@ namespace MunicipalDiscount
             colMinimumWage.VisibleIndex = 1;
             colMinimumWage.Width = 140;
             // 
-            // panelButtons
-            // 
-            panelButtons.Controls.Add(flowButtons);
-            panelButtons.Dock = DockStyle.Bottom;
-            panelButtons.Location = new Point(0, 418);
-            panelButtons.Name = "panelButtons";
-            panelButtons.Size = new Size(719, 55);
-            panelButtons.TabIndex = 3;
-            // 
-            // flowButtons
-            // 
-            flowButtons.Controls.Add(btnSave);
-            flowButtons.Controls.Add(btnDelete);
-            flowButtons.Controls.Add(btnClose);
-            flowButtons.Dock = DockStyle.Bottom;
-            flowButtons.FlowDirection = FlowDirection.RightToLeft;
-            flowButtons.Location = new Point(2, 0);
-            flowButtons.Name = "flowButtons";
-            flowButtons.Padding = new Padding(8, 6, 8, 6);
-            flowButtons.Size = new Size(715, 53);
-            flowButtons.TabIndex = 0;
-            flowButtons.WrapContents = false;
-            // 
-            // btnSave
-            // 
-            btnSave.Location = new Point(14, 9);
-            btnSave.Margin = new Padding(6, 3, 6, 3);
-            btnSave.Name = "btnSave";
-            btnSave.Size = new Size(145, 35);
-            btnSave.TabIndex = 4;
-            btnSave.Text = "שמור";
-            btnSave.Click += btnSave_Click;
-            // 
-            // btnDelete
-            // 
-            btnDelete.Location = new Point(171, 9);
-            btnDelete.Margin = new Padding(6, 3, 6, 3);
-            btnDelete.Name = "btnDelete";
-            btnDelete.Size = new Size(145, 35);
-            btnDelete.TabIndex = 5;
-            btnDelete.Text = "מחק";
-            btnDelete.Click += btnDelete_Click;
-            // 
-            // btnClose
-            // 
-            btnClose.Location = new Point(328, 9);
-            btnClose.Margin = new Padding(6, 3, 6, 3);
-            btnClose.Name = "btnClose";
-            btnClose.Size = new Size(150, 35);
-            btnClose.TabIndex = 6;
-            btnClose.Text = "סגור";
-            btnClose.Click += btnClose_Click;
-            // 
             // grpList
             // 
             grpList.AppearanceCaption.Font = new Font("Tahoma", 10F, FontStyle.Bold);
@@ -197,7 +236,7 @@ namespace MunicipalDiscount
             grpList.AppearanceCaption.Options.UseTextOptions = true;
             grpList.AppearanceCaption.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
             grpList.Controls.Add(gridControl);
-            grpList.Location = new Point(0, 53);
+            grpList.Location = new Point(0, 157);
             grpList.Name = "grpList";
             grpList.RightToLeft = RightToLeft.Yes;
             grpList.Size = new Size(714, 358);
@@ -229,27 +268,25 @@ namespace MunicipalDiscount
             // 
             AutoScaleDimensions = new SizeF(7F, 16F);
             AutoScaleMode = AutoScaleMode.Font;
-            ClientSize = new Size(719, 473);
+            ClientSize = new Size(719, 522);
             Controls.Add(grpList);
-            Controls.Add(panelButtons);
             Controls.Add(grpDetails);
+            Controls.Add(ribbonControl);
             IconOptions.SvgImage = (DevExpress.Utils.Svg.SvgImage)resources.GetObject("MinimumWageForm.IconOptions.SvgImage");
             MinimizeBox = false;
-            MinimumSize = new Size(520, 340);
+            MinimumSize = new Size(520, 390);
             Name = "MinimumWageForm";
             RightToLeft = RightToLeft.Yes;
             RightToLeftLayout = true;
             StartPosition = FormStartPosition.CenterParent;
             Text = "ניהול שכר מינימום";
             Load += MinimumWageForm_Load;
+            ((System.ComponentModel.ISupportInitialize)ribbonControl).EndInit();
             ((System.ComponentModel.ISupportInitialize)grpDetails).EndInit();
             grpDetails.ResumeLayout(false);
             grpDetails.PerformLayout();
             ((System.ComponentModel.ISupportInitialize)txtValidityDate.Properties).EndInit();
             ((System.ComponentModel.ISupportInitialize)txtMinimumWage.Properties).EndInit();
-            ((System.ComponentModel.ISupportInitialize)panelButtons).EndInit();
-            panelButtons.ResumeLayout(false);
-            flowButtons.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)grpList).EndInit();
             grpList.ResumeLayout(false);
             ((System.ComponentModel.ISupportInitialize)gridControl).EndInit();
@@ -259,19 +296,21 @@ namespace MunicipalDiscount
 
         #endregion
 
+        private DevExpress.XtraBars.Ribbon.RibbonControl ribbonControl;
+        private DevExpress.XtraBars.Ribbon.RibbonPage ribbonPageMain;
+        private DevExpress.XtraBars.Ribbon.RibbonPageGroup rpgRows;
+        private DevExpress.XtraBars.Ribbon.RibbonPageGroup rpgScreen;
+        private DevExpress.XtraBars.BarButtonItem btnSave;
+        private DevExpress.XtraBars.BarButtonItem btnDelete;
+        private DevExpress.XtraBars.BarButtonItem btnClose;
         private DevExpress.XtraEditors.GroupControl grpDetails;
         private DevExpress.XtraEditors.LabelControl lblMinimumWage;
         private DevExpress.XtraEditors.TextEdit txtMinimumWage;
-        private DevExpress.XtraEditors.PanelControl panelButtons;
-        private System.Windows.Forms.FlowLayoutPanel flowButtons;
         private DevExpress.XtraEditors.LabelControl lblValidityDate;
         private DevExpress.XtraEditors.TextEdit txtValidityDate;
         private DevExpress.XtraGrid.Columns.GridColumn colID;
         private DevExpress.XtraGrid.Columns.GridColumn colValidityDate;
         private DevExpress.XtraGrid.Columns.GridColumn colMinimumWage;
-        private DevExpress.XtraEditors.SimpleButton btnSave;
-        private DevExpress.XtraEditors.SimpleButton btnDelete;
-        private DevExpress.XtraEditors.SimpleButton btnClose;
         private DevExpress.XtraEditors.GroupControl grpList;
         private DevExpress.XtraGrid.GridControl gridControl;
         private DevExpress.XtraGrid.Views.Grid.GridView gridView;

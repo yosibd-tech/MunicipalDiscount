@@ -318,6 +318,8 @@ namespace MunicipalDiscount
 
         private void btnTest_Click(object sender, EventArgs e)
         {
+            // A ribbon button does not take the focus: commit the box being typed in.
+            Validate();
             if (!ValidateFields()) return;
 
             string to = txtTestTo.Text.Trim();
@@ -357,6 +359,8 @@ namespace MunicipalDiscount
 
         private void btnSave_Click(object sender, EventArgs e)
         {
+            // A ribbon button does not take the focus: commit the box being typed in.
+            Validate();
             if (!ValidateFields()) return;
 
             // דרך Outlook הסיסמה השמורה נשארת כפי שהיא, ואינה נדרשת כדי לשמור.

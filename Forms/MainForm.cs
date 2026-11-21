@@ -21,7 +21,6 @@ namespace MunicipalDiscount
     {
 
         private string connectionString = DatabaseConfig.ConnectionString;
-        private int _selectedYear = DateTime.Now.Year;  // ← add this
 
         /// <summary>
         /// tbGAssetKinds.Category של נכסי מגורים — קודים 100 (מגורים) ו-110
@@ -34,6 +33,10 @@ namespace MunicipalDiscount
             InitializeComponent();
             ThemeHelper.ApplyTheme(this);
             AssignIcons();
+            RaisedRibbonButtons.Attach(ribbonControl1);
+
+            // Opens as the user left it (size, position, maximized or not).
+            MainWindowPlacement.Register(this, "MunicipalDiscount");
 
             // e.g. "ניהול הנחות — גרסה 2026.10.1" (see AppVersion).
             Text = $"{Text} — {AppVersion.Display}";
@@ -44,7 +47,6 @@ namespace MunicipalDiscount
             barButtonItem2.ItemClick += barButtonItem2_ItemClick;
             barButImportRequestDates.ItemClick += barButImportRequestDates_ItemClick;
             barButMailSetup.ItemClick += barButMailSetup_ItemClick;
-            barButMultiDiscounts.ItemClick += barButMultiDiscounts_ItemClick;
 
             // MDI Background - Original Teal
             foreach (Control control in this.Controls)
@@ -89,12 +91,9 @@ namespace MunicipalDiscount
                 PermissionManager.DiscountsCodes,
                 PermissionManager.IncomeDiscountCriteria,
                 PermissionManager.MinimumWage,
-                PermissionManager.Parameters,
-                PermissionManager.CopyDiscounts,
-                PermissionManager.UserManagement);
+                PermissionManager.Parameters);
 
             ribbonPageReports.Visible = Any(PermissionManager.Reports, PermissionManager.SendSms);
-            ribbonPagePrint.Visible   = Any(PermissionManager.Reports);
 
             // ראשי carries the logged-in user's name, and the connection button
             // hides itself for anyone but an admin — so the page is never empty
@@ -123,6 +122,26 @@ namespace MunicipalDiscount
             barButCriterias.ImageOptions.SvgImage = AppIcons.IncomeCriteria;
             barButMinimumWage.ImageOptions.SvgImage = AppIcons.MinimumWage;
             barButParameters.ImageOptions.SvgImage = AppIcons.Parameters;
+            barButMailSetup.ImageOptions.SvgImage = AppIcons.Get("mail-settings");
+            barButHelp.ImageOptions.SvgImage = AppIcons.Get("help");
+
+            // ראשי
+            barButAdmin.ImageOptions.SvgImage = AppIcons.Get("system-check");
+            barButConnection.ImageOptions.SvgImage = AppIcons.Get("db-connection");
+
+            // Imports: one icon each (they shared one Excel sheet from the resx,
+            // in fixed colours that did not follow the skin)
+            barButImportPreviouseYearData.ImageOptions.SvgImage = AppIcons.Get("import-prev-discounts");
+            barButImportCurrentYearData.ImageOptions.SvgImage = AppIcons.Get("import-curr-discounts");
+            barButImportBilling.ImageOptions.SvgImage = AppIcons.Get("import-billing");
+
+            // Request dates
+            barButtonItem2.ImageOptions.SvgImage = AppIcons.Get("request-date-entry");
+            barButImportRequestDates.ImageOptions.SvgImage = AppIcons.Get("import-request-dates");
+
+            // Reports
+            barButReportPreviouseYear.ImageOptions.SvgImage = AppIcons.Get("report-granted");
+            barButReportCurrentYear.ImageOptions.SvgImage = AppIcons.Get("report-audit");
 
             // Left-sidebar buttons (DevExpress SimpleButton)
             //btnOpenYear.ImageOptions.SvgImage = AppIcons.OpenYear;
@@ -217,9 +236,10 @@ namespace MunicipalDiscount
                 return;
             }
 
-            // File selection — the movements export sits beside the discounts file
-            string? filePath = SelectImportFile(ManParameters.ActualCurrentYearDiscountPath,
-                "בחר קובץ תנועות");
+            // File selection — the movements export has its own folder
+            string? filePath = SelectImportFile(ManParameters.RequestDatesPath,
+                "בחר קובץ תנועות",
+                "קובץ תנועות (*.csv;*.xlsx)|*.csv;*.xlsx;*.xlsm|All Files (*.*)|*.*");
             if (filePath == null)
                 return;
 
@@ -227,11 +247,12 @@ namespace MunicipalDiscount
             // gives a sentence instead of a Python traceback in a message box.
             // .xls is excluded too — the old binary format is not one of them.
             string extension = Path.GetExtension(filePath).ToLowerInvariant();
+            // .csv is the municipal system's own export of the same file.
             if (extension != ".xlsx" && extension != ".xlsm"
-                && extension != ".xltx" && extension != ".xltm")
+                && extension != ".xltx" && extension != ".xltm" && extension != ".csv")
             {
                 XtraMessageBox.Show(
-                    $"קובץ התנועות חייב להיות חוברת אקסל אמיתית (xlsx.), והקובץ שנבחר הוא {extension}.\n\n" +
+                    $"קובץ התנועות חייב להיות קובץ CSV או חוברת אקסל אמיתית (xlsx.), והקובץ שנבחר הוא {extension}.\n\n" +
                     "יש לפתוח אותו באקסל ולשמור בשם כ-\"חוברת עבודה של Excel (xlsx.)\", ואז לקלוט מחדש.",
                     "סוג קובץ שגוי", MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 return;
@@ -304,9 +325,8 @@ namespace MunicipalDiscount
             barEditYear.EditValue = DateTime.Now.Year;
             SessionData.SetYear(DateTime.Now.Year);
 
-            // Set default values for copy discount years
-            barEditSourceYear.EditValue = DateTime.Now.Year - 1;  // Historical year
-            barEditTargetYe.EditValue = DateTime.Now.Year;       // Current year
+            // "בחר שנה" on the request-date page starts on the current year
+            barEditTargetYe.EditValue = DateTime.Now.Year;
 
             // Each import carries its own year, shown beside its button.
             // ש.קודמת starts on last year and the other two on this one, which is
@@ -364,6 +384,27 @@ namespace MunicipalDiscount
         }
         #endregion
 
+        /// <summary>
+        /// העזרה נפתחת כחלון צף ולא כחלון בתוך המסך הראשי — כך אפשר להשאיר
+        /// אותה פתוחה לצד העבודה. לחיצה נוספת מחזירה את החלון שכבר פתוח.
+        /// </summary>
+        private frAppHelp? _help;
+
+        private void barButHelp_ItemClick(object sender, ItemClickEventArgs e)
+        {
+            if (_help == null || _help.IsDisposed)
+            {
+                _help = new frAppHelp();
+                _help.Show(this);
+            }
+            else
+            {
+                if (_help.WindowState == FormWindowState.Minimized)
+                    _help.WindowState = FormWindowState.Normal;
+                _help.Activate();
+            }
+        }
+
         #region Open Forms - Helper Method
         private void OpenChildForm<T>(bool allowMultiple = false) where T : Form, new()
         {
@@ -386,43 +427,6 @@ namespace MunicipalDiscount
         #endregion
 
         #region Ribbon Buttons
-        private void barBtnPrint_ItemClick(object sender, ItemClickEventArgs e)
-        {
-            var activeChild = this.ActiveMdiChild;
-            if (activeChild == null)
-            {
-                XtraMessageBox.Show("אין טופס פתוח להדפסה", "הדפסה", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            var grid = FindGridControl(activeChild);
-            if (grid == null)
-            {
-                XtraMessageBox.Show("לא נמצאה טבלה להדפסה בטופס הפעיל", "הדפסה", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                return;
-            }
-
-            grid.ShowRibbonPrintPreview();
-        }
-
-        private DevExpress.XtraGrid.GridControl FindGridControl(Control parent)
-        {
-            if (parent is DevExpress.XtraGrid.GridControl gc)
-                return gc;
-
-            foreach (Control child in parent.Controls)
-            {
-                var found = FindGridControl(child);
-                if (found != null)
-                    return found;
-            }
-            return null;
-        }
-
-        private void barBtnSaveAs_ItemClick(object sender, ItemClickEventArgs e)
-        {
-            // TODO: Save as Excel or PDF
-        }
         #endregion
 
         #region Permission Check
@@ -447,101 +451,6 @@ namespace MunicipalDiscount
         private void btnDiscountsCodes_Click(object sender, EventArgs e)
         {
 
-        }
-
-        private void barBtnCopyDiscounts_ItemClick(object sender, ItemClickEventArgs e)
-        {
-            if (!CheckPermission(PermissionManager.CopyDiscounts)) return;
-            try
-            {
-                // Get years from ribbon spin edits
-                if (barEditSourceYear.EditValue == null || barEditTargetYe.EditValue == null)
-                {
-                    XtraMessageBox.Show("אנא הזן שנת מקור ושנת יעד", "שגיאה",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-
-                int sourceYear = Convert.ToInt32(barEditSourceYear.EditValue);
-                int targetYear = Convert.ToInt32(barEditTargetYe.EditValue);
-
-                if (sourceYear == targetYear)
-                {
-                    XtraMessageBox.Show("שנת מקור ושנת יעד חייבות להיות שונות", "שגיאה",
-                        MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                    return;
-                }
-
-                DialogResult confirm = XtraMessageBox.Show(
-                    $"האם להעתיק את קודי ההנחה משנת {sourceYear} לשנת {targetYear}?",
-                    "אישור העתקה", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-
-                if (confirm != DialogResult.Yes)
-                    return;
-
-                using (SqlConnection connection = new SqlConnection(connectionString))
-                {
-                    connection.Open();
-
-                    // Check if target year already has data
-                    string checkQuery = "SELECT COUNT(*) FROM tbDiscountsCodes WHERE Year_ = @targetYear";
-                    SqlCommand checkCmd = new SqlCommand(checkQuery, connection);
-                    checkCmd.Parameters.Add("@targetYear", SqlDbType.Int).Value = targetYear;
-                    int existingCount = (int)checkCmd.ExecuteScalar();
-
-                    if (existingCount > 0)
-                    {
-                        DialogResult overwrite = XtraMessageBox.Show(
-                            $"שנת {targetYear} כבר מכילה {existingCount} קודי הנחה.\nהאם למחוק ולהעתיק מחדש?",
-                            "נתונים קיימים", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
-
-                        if (overwrite != DialogResult.Yes)
-                            return;
-
-                        // Delete existing target year data
-                        string deleteQuery = "DELETE FROM tbDiscountsCodes WHERE Year_ = @targetYear";
-                        SqlCommand deleteCmd = new SqlCommand(deleteQuery, connection);
-                        deleteCmd.Parameters.Add("@targetYear", SqlDbType.Int).Value = targetYear;
-                        deleteCmd.ExecuteNonQuery();
-                    }
-
-                    // Copy rows from source year to target year
-                    string copyQuery = @"
-                        INSERT INTO tbDiscountsCodes
-                            (Categories, MunicipalDiscountCode, LegallDiscountCode, GroupCode, DiscountName, DiscountPercent,
-                             MaximumDiscount, MaximumArea, Mandatory, LawInForce, Year_,
-                             Documents, Remark, Rules, Conditions)
-                        SELECT Categories, MunicipalDiscountCode, LegallDiscountCode, GroupCode, DiscountName, DiscountPercent,
-                               MaximumDiscount, MaximumArea, Mandatory, LawInForce, @targetYear,
-                               Documents, Remark, Rules, Conditions
-                        FROM tbDiscountsCodes
-                        WHERE Year_ = @sourceYear";
-
-                    SqlCommand copyCmd = new SqlCommand(copyQuery, connection);
-                    copyCmd.Parameters.Add("@sourceYear", SqlDbType.Int).Value = sourceYear;
-                    copyCmd.Parameters.Add("@targetYear", SqlDbType.Int).Value = targetYear;
-
-                    int rowsCopied = copyCmd.ExecuteNonQuery();
-
-                    if (rowsCopied > 0)
-                    {
-                        XtraMessageBox.Show(
-                            $"הועתקו {rowsCopied} קודי הנחה משנת {sourceYear} לשנת {targetYear}",
-                            "הצלחה", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }
-                    else
-                    {
-                        XtraMessageBox.Show(
-                            $"לא נמצאו קודי הנחה לשנת {sourceYear}",
-                            "הודעה", MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                XtraMessageBox.Show($"שגיאה בהעתקת קודי הנחה:\n{ex.Message}", "שגיאה",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
         }
 
         #endregion
@@ -624,15 +533,19 @@ namespace MunicipalDiscount
 
             // Once a year: a year that already has sizes was opened by an earlier
             // charges import — its lines are dropped here and nothing changes.
+            // So is a year OLDER than one already opened (user, 2026-11-13: the
+            // 2025 file loaded after 2026 was opened, for last year's discounts).
+            // Opening a past year would stamp kind/size on its debt rows and add
+            // a zero-balance row for every charged asset; MonicipalYBD compares
+            // only the current year, so there is nothing to gain from it.
             using (var done = new SqlCommand(@"
-                SELECT ISNULL(STRING_AGG(CAST(y.Year_ AS nvarchar(4)), N', '), N'')
-                FROM  (SELECT DISTINCT s.Year_ FROM #ob s
-                       WHERE EXISTS (SELECT 1 FROM tbGOutstandingBalances ob
-                                     WHERE ob.OriginalYear = s.Year_ AND ob.AssetSize IS NOT NULL)) y;
+                DECLARE @lastOpened int = (SELECT MAX(OriginalYear) FROM tbGOutstandingBalances
+                                           WHERE AssetSize IS NOT NULL);
 
-                DELETE s FROM #ob s
-                WHERE  EXISTS (SELECT 1 FROM tbGOutstandingBalances ob
-                               WHERE ob.OriginalYear = s.Year_ AND ob.AssetSize IS NOT NULL);", conn, tx))
+                SELECT ISNULL(STRING_AGG(CAST(y.Year_ AS nvarchar(4)), N', '), N'')
+                FROM  (SELECT DISTINCT s.Year_ FROM #ob s WHERE s.Year_ <= @lastOpened) y;
+
+                DELETE FROM #ob WHERE Year_ <= @lastOpened;", conn, tx))
             {
                 yearsAlreadyDone = done.ExecuteScalar() as string ?? "";
             }
@@ -698,7 +611,7 @@ namespace MunicipalDiscount
             }
         }
 
-        private void SaveBillingBlankValues(DataTable rows)
+        private void SaveBillingBlankValues(DataTable rows, DataTable missingAssets, DataTable newAssets)
         {
             try
             {
@@ -820,9 +733,19 @@ namespace MunicipalDiscount
                     for (int col = 5; col <= 8; col++)
                         ws.Column(col).Style.NumberFormat.Format = "#,##0.00";
 
+                    if (rows.Rows.Count == 0)
+                        ws.Cell(4, 1).Value = "אין ערכים חסרים או שינויים";
+
                     ws.SheetView.FreezeRows(3);
                     ws.Range(3, 1, 3 + rows.Rows.Count, headers.Length).SetAutoFilter();
                     ws.Columns().AdjustToContents();
+
+                    if (missingAssets.Rows.Count > 0)
+                        AddMissingAssetsSheet(workbook, missingAssets);
+
+                    if (newAssets.Rows.Count > 0)
+                        AddNewAssetsSheet(workbook, newAssets);
+
                     workbook.SaveAs(filePath);
                 }
 
@@ -833,6 +756,141 @@ namespace MunicipalDiscount
                 XtraMessageBox.Show($"שגיאה בהפקת קובץ שינויים בקליטת חיוב:\n{ex.Message}",
                     "שגיאה", MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
+        }
+
+        /// <summary>
+        /// גיליון "נכסים שנעלמו מהקובץ" — assets the system holds for the file's
+        /// year that the file no longer carries as מגורים (step 2b of the billing
+        /// import). Nothing is deleted for them; the sheet is how the operator
+        /// finds out. An asset that still has discount requests is in bold red:
+        /// a discount on an asset that is no longer billed as a dwelling.
+        /// </summary>
+        private static void AddMissingAssetsSheet(XLWorkbook workbook, DataTable rows)
+        {
+            var ws = workbook.Worksheets.Add("נכסים שנעלמו מהקובץ");
+            ws.RightToLeft = true;
+
+            string[] headers =
+            {
+                "מספר לקוח", "שם לקוח", "שנה", "מספר נכס",
+                "חיוב קיים במערכת", "שטח קיים במערכת", "קוד סוג קיים",
+                "בקשות הנחה", "הערה"
+            };
+
+            ws.Cell(1, 1).Value = "נכסים שקיימים במערכת ואינם בקובץ החיוב כנכסי מגורים";
+            ws.Range(1, 1, 1, headers.Length).Merge();
+            ws.Cell(1, 1).Style.Font.Bold = true;
+            ws.Cell(1, 1).Style.Font.FontSize = 14;
+            ws.Cell(1, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+            for (int i = 0; i < headers.Length; i++)
+            {
+                var cell = ws.Cell(3, i + 1);
+                cell.Value = headers[i];
+                cell.Style.Font.Bold = true;
+                cell.Style.Fill.BackgroundColor = XLColor.FromArgb(42, 82, 152);
+                cell.Style.Font.FontColor = XLColor.White;
+                cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            }
+
+            for (int i = 0; i < rows.Rows.Count; i++)
+            {
+                DataRow row = rows.Rows[i];
+                int line = i + 4;
+
+                ws.Cell(line, 1).Value = row["ClientNumber"] == DBNull.Value ? "" : row["ClientNumber"].ToString();
+                ws.Cell(line, 2).Value = row["ClientName"] == DBNull.Value ? "" : row["ClientName"].ToString();
+                ws.Cell(line, 3).Value = Convert.ToInt32(row["Year_"]);
+                ws.Cell(line, 4).Value = row["AssetNumber"] == DBNull.Value ? "" : row["AssetNumber"].ToString();
+                if (row["ExistingBilling"] != DBNull.Value) ws.Cell(line, 5).Value = Convert.ToDecimal(row["ExistingBilling"]);
+                if (row["ExistingSize"] != DBNull.Value)    ws.Cell(line, 6).Value = Convert.ToDecimal(row["ExistingSize"]);
+                if (row["ExistingCode"] != DBNull.Value)    ws.Cell(line, 7).Value = Convert.ToInt32(row["ExistingCode"]);
+
+                int requests = Convert.ToInt32(row["Requests"]);
+                ws.Cell(line, 8).Value = requests;
+
+                bool inFile = Convert.ToInt32(row["InFile"]) == 1;
+                string note = !inFile
+                    ? "הנכס אינו מופיע בקובץ"
+                    : row["FileCode"] == DBNull.Value
+                        ? "מופיע בקובץ ללא קוד סוג נכס — לא נקלט"
+                        : $"מופיע בקובץ כנכס שאינו מגורים (קוד {Convert.ToInt32(row["FileCode"])}) — לא נקלט";
+                if (requests > 0)
+                    note += " · יש לו בקשות הנחה";
+                ws.Cell(line, 9).Value = note;
+
+                if (requests > 0)
+                {
+                    ws.Range(line, 1, line, headers.Length).Style.Font.FontColor = XLColor.Red;
+                    ws.Cell(line, 9).Style.Font.Bold = true;
+                }
+            }
+
+            ws.Column(5).Style.NumberFormat.Format = "#,##0.00";
+            ws.Column(6).Style.NumberFormat.Format = "#,##0.00";
+            ws.SheetView.FreezeRows(3);
+            ws.Range(3, 1, 3 + rows.Rows.Count, headers.Length).SetAutoFilter();
+            ws.Columns().AdjustToContents();
+        }
+
+        /// <summary>
+        /// גיליון "נכסים חדשים" — the year rows a later-period billing file added
+        /// (step 2c). "בעלים קודמים" is who already held that asset this year: a
+        /// row with a value there is an owner change, so a discount the
+        /// municipality gave the new owner can now be placed.
+        /// </summary>
+        private static void AddNewAssetsSheet(XLWorkbook workbook, DataTable rows)
+        {
+            var ws = workbook.Worksheets.Add("נכסים חדשים");
+            ws.RightToLeft = true;
+
+            string[] headers =
+            {
+                "מספר לקוח", "שם לקוח", "שנה", "מספר נכס",
+                "חיוב", "שטח", "קוד סוג", "בעלים קודמים השנה", "הערה"
+            };
+
+            ws.Cell(1, 1).Value = "נכסים שנוספו מקובץ תקופה מאוחרת";
+            ws.Range(1, 1, 1, headers.Length).Merge();
+            ws.Cell(1, 1).Style.Font.Bold = true;
+            ws.Cell(1, 1).Style.Font.FontSize = 14;
+            ws.Cell(1, 1).Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+
+            for (int i = 0; i < headers.Length; i++)
+            {
+                var cell = ws.Cell(3, i + 1);
+                cell.Value = headers[i];
+                cell.Style.Font.Bold = true;
+                cell.Style.Fill.BackgroundColor = XLColor.FromArgb(42, 82, 152);
+                cell.Style.Font.FontColor = XLColor.White;
+                cell.Style.Alignment.Horizontal = XLAlignmentHorizontalValues.Center;
+            }
+
+            for (int i = 0; i < rows.Rows.Count; i++)
+            {
+                DataRow row = rows.Rows[i];
+                int line = i + 4;
+                bool ownerChange = row["OtherOwners"] != DBNull.Value;
+
+                ws.Cell(line, 1).Value = row["ClientNumber"] == DBNull.Value ? "" : row["ClientNumber"].ToString();
+                ws.Cell(line, 2).Value = row["ClientName"] == DBNull.Value ? "" : row["ClientName"].ToString();
+                ws.Cell(line, 3).Value = Convert.ToInt32(row["Year_"]);
+                ws.Cell(line, 4).Value = row["AssetNumber"].ToString();
+                if (row["AnnualBilling"] != DBNull.Value) ws.Cell(line, 5).Value = Convert.ToDecimal(row["AnnualBilling"]);
+                if (row["AssetSize"] != DBNull.Value)     ws.Cell(line, 6).Value = Convert.ToDecimal(row["AssetSize"]);
+                if (row["AssetCode"] != DBNull.Value)     ws.Cell(line, 7).Value = Convert.ToInt32(row["AssetCode"]);
+                ws.Cell(line, 8).Value = ownerChange ? row["OtherOwners"].ToString() : "";
+                ws.Cell(line, 9).Value = ownerChange ? "בעלים חדש לנכס קיים" : "נכס חדש";
+
+                if (ownerChange)
+                    ws.Cell(line, 9).Style.Font.FontColor = XLColor.FromArgb(185, 119, 14);
+            }
+
+            ws.Column(5).Style.NumberFormat.Format = "#,##0.00";
+            ws.Column(6).Style.NumberFormat.Format = "#,##0.00";
+            ws.SheetView.FreezeRows(3);
+            ws.Range(3, 1, 3 + rows.Rows.Count, headers.Length).SetAutoFilter();
+            ws.Columns().AdjustToContents();
         }
 
         private void SaveBillingNotFound(System.Collections.Generic.List<(string assetNumber, decimal billing, decimal assetSize)> rows)
@@ -944,6 +1002,10 @@ namespace MunicipalDiscount
                 int colAmount = -1;
                 int colArea = -1;
                 int colOriginalYear = -1;
+                // "סוג נכס" — the asset kind of the line. Not needed to load a
+                // line; kept with a line that is NOT loaded (tbUnplacedDiscounts),
+                // to tell a non-residential asset from a missing one.
+                int colAssetKind = -1;
 
                 for (int i = 0; i < lines.Length; i++)
                 {
@@ -957,6 +1019,7 @@ namespace MunicipalDiscount
                             if (header == "סכום") colAmount = j;
                             if (header == "אזור") colArea = j;
                             if (header == "שנה מקורית") colOriginalYear = j;
+                            if (header == "סוג נכס") colAssetKind = j;
                         }
                         break;
                     }
@@ -970,15 +1033,29 @@ namespace MunicipalDiscount
 
             // שורות שנפסלו בגלל שנת מקור אחרת, והשנים שנמצאו — מדווחות בסיכום.
             int retroactiveSkipped = 0;
+            decimal retroactiveAmount = 0;
             var retroactiveYears = new SortedSet<int>();
+
+            // What the file held, for tbImportLog: every line with a usable
+            // amount, whatever its year — the other years are logged apart.
+            int fileLines = 0;
+            decimal fileAmount = 0;
 
             // year arrives from the caller's year box
                 int requestsAdded = 0;
                 int skippedCount = 0;
                 int removedCount = 0;
+                int keptWorked = 0;
+                int keptUnchanged = 0;          // request rows left as they were
+                int keptUnchangedAssets = 0;    // ... on this many client+asset
+                int changedAssets = 0;          // re-loaded: something on them changed
+                int goneAssets = 0;             // no longer in the file
                 int newClients = 0;
                 var citizens = new HashSet<string>();
-                var unplacedGrants = new List<(string client, string asset)>();
+                // Lines not loaded, by reason (1 not residential, 2 other owner,
+                // 3 no residential asset) — all saved to tbUnplacedDiscounts.
+                var unplacedByReason = new int[4];
+                decimal unplacedAmount = 0;
 
                 DialogResult confirm = XtraMessageBox.Show(
                     $"האם לקלוט את הקובץ ולעדכן הנחות בפועל לשנת {year}?",
@@ -995,9 +1072,13 @@ namespace MunicipalDiscount
                     {
                         try
                         {
-                            // קליטה חוזרת של אותה שנה מחליפה את מה שנקלט קודם —
-                            // בקשות שעובד כבר טיפל בהן אינן נמחקות.
-                            removedCount = DiscountRepository.DeleteUntouchedImportedRequests(connection, tx, year);
+                            // קליטה חוזרת של אותה שנה: מה שכבר נקלט נקרא קודם, ובסוף
+                            // הקובץ מושווה אליו לכל לקוח+נכס — נכס שלא השתנה נשאר
+                            // כמו שהוא (עם תאריך הבקשה). בקשות שעובד טיפל בהן אינן
+                            // ברשימה הזו ואינן נמחקות לעולם.
+                            var existingByYearRow = DiscountRepository.LoadUntouchedImportedRequests(connection, tx, year);
+                            var fileByYearRow = new Dictionary<int, List<(int Code, decimal Amount, string CodeName, string Client)>>();
+                            DiscountRepository.DeleteUnplacedDiscounts(connection, tx, year);
 
                             for (int i = headerRowIndex + 1; i < lines.Length; i++)
                             {
@@ -1028,6 +1109,9 @@ namespace MunicipalDiscount
                                     continue;
                                 }
 
+                                fileLines++;
+                                fileAmount += amount;
+
                                 string Field(int col) =>
                                     col >= 0 && col < fields.Length ? fields[col].Trim() : "";
 
@@ -1050,6 +1134,7 @@ namespace MunicipalDiscount
                                         && originalYear != year)
                                     {
                                         retroactiveSkipped++;
+                                        retroactiveAmount += amount;
                                         retroactiveYears.Add(originalYear);
                                         continue;
                                     }
@@ -1081,19 +1166,35 @@ namespace MunicipalDiscount
 
                                     if (yearlyId == 0)
                                     {
-                                        unplacedGrants.Add((clientNumber, Field(colAssetNumber)));
+                                        // Not loaded, but not forgotten: the report
+                                        // "סיכום הנחות שניתנו" counts it and lists it.
+                                        int? assetKind = int.TryParse(Field(colAssetKind), out int kindValue)
+                                            ? kindValue : (int?)null;
+                                        int reason = DiscountRepository.InsertUnplacedDiscount(connection, tx,
+                                            year, clientNumber, Field(colClientName), Field(colAssetNumber),
+                                            assetKind, discountCodeInt == 0 ? (int?)null : discountCodeInt,
+                                            Field(colDiscountName), amount, SessionData.CurrentUserId);
+                                        unplacedByReason[reason]++;
+                                        unplacedAmount += amount;
                                         continue;
                                     }
 
+                                    // A worker already decided this asset+code — that row
+                                    // was kept by the delete above; do not add a twin.
+                                    if (DiscountRepository.HasWorkedRequest(connection, tx, yearlyId, discountCodeInt))
+                                    {
+                                        keptWorked++;
+                                        continue;
+                                    }
+
+                                    // Collected, not written yet: whether this asset's
+                                    // lines go in is decided once all of them are read.
                                     // colDiscountName is tbDiscountHeaders.Column6 — column F,
                                     // headed "תאור". Taken by position, not by header text:
                                     // "תאור" appears four times in that header row.
-                                    DiscountRepository.InsertRequest(connection, tx,
-                                        yearlyId, null, discountCodeInt, amount, SessionData.CurrentUserId,
-                                        Field(colDiscountName));
-
-                                    citizens.Add(clientNumber);
-                                    requestsAdded++;
+                                    if (!fileByYearRow.TryGetValue(yearlyId, out var assetLines))
+                                        fileByYearRow[yearlyId] = assetLines = new();
+                                    assetLines.Add((discountCodeInt, amount, Field(colDiscountName), clientNumber));
                                 }
                                 catch (Exception exRow)
                                 {
@@ -1103,6 +1204,62 @@ namespace MunicipalDiscount
                                         $"שורה {i + 1}, לקוח {clientNumber}: {exRow.Message}", exRow);
                                 }
                             }
+
+                            // ההשוואה, לכל לקוח+נכס: אותם קודים באותם סכומים בדיוק —
+                            // השורות הקיימות נשארות כמו שהן, כולל תאריך הבקשה שנקלט
+                            // מקובץ התנועות או הוקלד ביד. כל שינוי (סכום, קוד, שורה
+                            // שנוספה או נעלמה) — הנכס נקלט מחדש: השורות הישנות נמחקות
+                            // ושורות הקובץ נכנסות כשורות חדשות, ללא תאריך.
+                            static string Key(int code, decimal? amount) =>
+                                $"{code}|{Math.Round(amount ?? 0m, 2):0.00}";
+
+                            var toDelete = new List<int>();
+                            foreach (var (yearlyId, assetLines) in fileByYearRow)
+                            {
+                                existingByYearRow.TryGetValue(yearlyId, out var existing);
+                                existing ??= new List<DiscountRepository.ImportedRequest>();
+
+                                var fileKeys = assetLines.Select(l => Key(l.Code, l.Amount)).OrderBy(k => k);
+                                var dbKeys = existing.Select(r => Key(r.Code, r.Amount)).OrderBy(k => k);
+
+                                if (fileKeys.SequenceEqual(dbKeys))
+                                {
+                                    keptUnchanged += existing.Count;
+                                    keptUnchangedAssets++;
+                                    continue;
+                                }
+
+                                if (existing.Count > 0) changedAssets++;
+                                toDelete.AddRange(existing.Select(r => r.Id));
+                                foreach (var l in assetLines)
+                                {
+                                    DiscountRepository.InsertRequest(connection, tx,
+                                        yearlyId, null, l.Code, l.Amount, SessionData.CurrentUserId, l.CodeName);
+                                    citizens.Add(l.Client);
+                                    requestsAdded++;
+                                }
+                            }
+
+                            // A client+asset the file no longer carries: its imported
+                            // rows go — the file is the whole picture of the year.
+                            foreach (var (yearlyId, existing) in existingByYearRow)
+                                if (!fileByYearRow.ContainsKey(yearlyId))
+                                {
+                                    goneAssets++;
+                                    toDelete.AddRange(existing.Select(r => r.Id));
+                                }
+
+                            removedCount = DiscountRepository.DeleteRequests(connection, tx, toDelete);
+
+                            DiscountRepository.WriteImportLog(connection, tx,
+                                DiscountRepository.ImportCurrentYearDiscounts, year, null, filePath,
+                                SessionData.CurrentUserId,
+                                fileLines + skippedCount, fileAmount,
+                                retroactiveSkipped, retroactiveAmount, skippedCount,
+                                $"נקלטו {requestsAdded}, ללא שינוי נשמרו {keptUnchanged} ({keptUnchangedAssets} נכסים), " +
+                                $"נשמרו בקשות שעובד טיפל בהן {keptWorked}, " +
+                                $"הוסרו מקליטה קודמת {removedCount} (נכסים שהשתנו {changedAssets}, שאינם בקובץ {goneAssets}), " +
+                                $"לקוחות חדשים {newClients}");
 
                             tx.Commit();
                         }
@@ -1119,13 +1276,20 @@ namespace MunicipalDiscount
                 }
 
                 string message = $"הקליטה הסתיימה:\n" +
-                                 $"נקלטו: {requestsAdded} הנחות עבור {citizens.Count} לקוחות\n" +
+                                 $"ללא שינוי — נשמרו כמו שהן, כולל תאריך הבקשה: {keptUnchanged} הנחות ב-{keptUnchangedAssets} נכסים\n" +
+                                 $"נקלטו (חדשות או שהשתנו, ללא תאריך): {requestsAdded} הנחות עבור {citizens.Count} לקוחות\n" +
                                  $"לקוחות חדשים שנוספו: {newClients}\n" +
-                                 $"הוסרו מקליטה קודמת: {removedCount}\n" +
+                                 $"הוסרו מקליטה קודמת: {removedCount} " +
+                                 $"(נכסים שהשתנו: {changedAssets}, נכסים שאינם עוד בקובץ: {goneAssets})\n" +
+                                 $"נשמרו הנחות שעובד כבר טיפל בהן: {keptWorked}\n" +
                                  $"שורות שדולגו: {skippedCount}\n" +
-                                 $"הנחות ללא נכס מתאים — לא נקלטו: {unplacedGrants.Count}" +
-                                 (unplacedGrants.Count > 0
-                                    ? "\n(נכסים שאינם מגורים, או שקובץ החיוב טרם נקלט לשנה זו)"
+                                 $"הנחות ללא נכס מתאים — לא נקלטו: {unplacedByReason.Sum()}" +
+                                 (unplacedByReason.Sum() > 0
+                                    ? $" (סכום {unplacedAmount:N2})" +
+                                      $"\n   נכס שאינו מגורים: {unplacedByReason[1]}" +
+                                      $"\n   הנכס רשום על לקוח אחר בחיוב: {unplacedByReason[2]}" +
+                                      $"\n   הנכס אינו בנתוני החיוב כמגורים: {unplacedByReason[3]}" +
+                                      "\n(נשמרו — מפורטות בדוח \"סיכום הנחות שניתנו\")"
                                     : "") +
                                  (colOriginalYear < 0
                                     ? "\n\nאזהרה: עמודת \"שנה מקורית\" לא נמצאה בקובץ — " +
@@ -1135,7 +1299,36 @@ namespace MunicipalDiscount
                                           $"\n(שנת מקור {string.Join(", ", retroactiveYears)} — אינן הנחות של {year})"
                                         : "");
 
-                XtraMessageBox.Show(message, "תוצאות קליטה", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                // נכסים עם יותר משורת הנחה אחת — קובץ אקסל נפרד לטיפול, עם
+                // קטגוריית הקוד ובדיקה אם סכום ההנחה של הנכס תקין. הקליטה
+                // עצמה כבר נשמרה; כשל כאן רק מדווח ואינו מבטל אותה.
+                MultiLineDiscountsReport.Result? multi = null;
+                try
+                {
+                    multi = MultiLineDiscountsReport.Generate(connectionString, year);
+                    message += multi.Path is null
+                        ? "\n\nאין נכסים עם יותר משורת הנחה אחת."
+                        : $"\n\nנכסים עם יותר משורת הנחה אחת: {multi.Assets}" +
+                          $"\n   סכום ההנחה לא תקין: {multi.NotOkAssets}" +
+                          (multi.UnknownAssets > 0 ? $"\n   לא ידוע (אין חיוב או אין תעריף לקוד): {multi.UnknownAssets}" : "") +
+                          $"\nנשמרו לטיפול בקובץ:\n{multi.Path}";
+                }
+                catch (Exception exMulti)
+                {
+                    message += $"\n\nקובץ הנכסים עם כמה שורות לא נוצר: {exMulti.Message}";
+                }
+
+                if (multi?.Path is not null)
+                {
+                    if (XtraMessageBox.Show(message + "\n\nלפתוח את הקובץ?", "תוצאות קליטה",
+                            MessageBoxButtons.YesNo, MessageBoxIcon.Information) == DialogResult.Yes)
+                        System.Diagnostics.Process.Start(
+                            new System.Diagnostics.ProcessStartInfo(multi.Path) { UseShellExecute = true });
+                }
+                else
+                {
+                    XtraMessageBox.Show(message, "תוצאות קליטה", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                }
 
                 ReportMissingDiscountCodes();
 
@@ -1214,143 +1407,6 @@ namespace MunicipalDiscount
         #endregion
 
         #region Reports
-        private void barBtnSendSMS_ItemClick(object sender, DevExpress.XtraBars.ItemClickEventArgs e)
-        {
-            if (!CheckPermission(PermissionManager.SendSms)) return;
-
-            if (barEditReport3Year.EditValue == null || string.IsNullOrWhiteSpace(barEditReport3Year.EditValue.ToString()))
-            {
-                XtraMessageBox.Show("יש להזין שנה לדוח.", "שגיאה", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            int reportYear = Convert.ToInt32(barEditReport3Year.EditValue);
-
-            DialogResult confirm = XtraMessageBox.Show(
-                $"האם להפיק מכתבים לכל הלקוחות עם הנחה לא חוקית לשנת {reportYear}?",
-                "אישור הפקת מכתבים", MessageBoxButtons.YesNo, MessageBoxIcon.Question);
-
-            if (confirm != DialogResult.Yes)
-                return;
-
-            Cursor.Current = Cursors.WaitCursor;
-            try
-            {
-                var report = new CurrentYearDiscountAuditReport();
-                string filePath = report.GenerateLetters(reportYear);
-
-                if (filePath == null)
-                {
-                    XtraMessageBox.Show($"לא נמצאו הנחות לא חוקיות לשנת {reportYear}", "הודעה",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
-
-                XtraMessageBox.Show($"קובץ מכתבים נוצר בהצלחה:\n{filePath}", "הצלחה",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = filePath,
-                    UseShellExecute = true
-                });
-            }
-            catch (Exception ex)
-            {
-                XtraMessageBox.Show($"שגיאה בהפקת מכתבים:\n{ex.Message}", "שגיאה",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                Cursor.Current = Cursors.Default;
-            }
-        }
-
-        private void barBtnRunReport3_ButtonClick(object sender, DevExpress.XtraEditors.Controls.ButtonPressedEventArgs e)
-        {
-            if (barEditReport3Year.EditValue == null || string.IsNullOrWhiteSpace(barEditReport3Year.EditValue.ToString()))
-            {
-                XtraMessageBox.Show("יש להזין שנה לדוח.", "שגיאה", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            int reportYear = Convert.ToInt32(barEditReport3Year.EditValue);
-
-            Cursor.Current = Cursors.WaitCursor;
-            try
-            {
-                var report = new CurrentYearDiscountAuditReport();
-                string excelPath = report.GenerateReport(reportYear);
-
-                if (excelPath == null)
-                {
-                    XtraMessageBox.Show($"לא נמצאו נתונים לשנת {reportYear}", "הודעה",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
-
-                XtraMessageBox.Show($"הדוח נוצר בהצלחה:\n{excelPath}", "הצלחה",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = excelPath,
-                    UseShellExecute = true
-                });
-            }
-            catch (Exception ex)
-            {
-                XtraMessageBox.Show($"שגיאה ביצירת דוח:\n{ex.Message}", "שגיאה",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                Cursor.Current = Cursors.Default;
-            }
-        }
-
-        private void barBtnRunReport_ButtonClick(object sender, DevExpress.XtraEditors.Controls.ButtonPressedEventArgs e)
-        {
-            if (barEditReportYear.EditValue == null || string.IsNullOrWhiteSpace(barEditReportYear.EditValue.ToString()))
-            {
-                XtraMessageBox.Show("יש להזין שנה לדוח.", "שגיאה", MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            int reportYear = Convert.ToInt32(barEditReportYear.EditValue);
-
-            Cursor.Current = Cursors.WaitCursor;
-            try
-            {
-                var report = new DiscountChecksReport();
-                string excelPath = report.GenerateReport(reportYear);
-
-                if (excelPath == null)
-                {
-                    XtraMessageBox.Show($"לא נמצאו נתונים לשנת {reportYear}", "הודעה",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
-                    return;
-                }
-
-                XtraMessageBox.Show($"הדוח נוצר בהצלחה:\n{excelPath}", "הצלחה",
-                    MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                Process.Start(new ProcessStartInfo
-                {
-                    FileName = excelPath,
-                    UseShellExecute = true
-                });
-            }
-            catch (Exception ex)
-            {
-                XtraMessageBox.Show($"שגיאה ביצירת דוח:\n{ex.Message}", "שגיאה",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                Cursor.Current = Cursors.Default;
-            }
-        }
 
         #endregion
 
@@ -1388,12 +1444,16 @@ namespace MunicipalDiscount
         }
 
         /// <summary>
-        /// מסך בדיקת תקינות ההתקנה. פתוח לכל משתמש: הוא מדווח מצב בלבד — אילו
-        /// עמודות קיימות, אילו תיקיות מוגדרות, כמה שורות חסרות תאריך — ואינו
-        /// חושף סיסמאות או ערכי גישה. מנהל הקליטה הוא מי שצריך אותו.
+        /// מסך בדיקת תקינות ההתקנה — למנהלים בלבד (tbUsers.IsAdmin), ולכן הכפתור
+        /// אינו מוצג למשתמש רגיל (ראה ApplyAdminVisibility). User, 2026-11-14:
+        /// הייצוא והדואר שלו כותבים את גיליונות הפירוט המלאים — שמות, טלפונים,
+        /// נכסים, חיובים והנחות של כל השנה.
         /// </summary>
         private void barButAdmin_ItemClick(object sender, ItemClickEventArgs e)
         {
+            if (!PermissionManager.IsAdmin)
+                return;
+
             OpenChildForm<AdminForm>();
         }
 
@@ -1445,12 +1505,12 @@ namespace MunicipalDiscount
 
             barButConnection.Visibility = adminOnly;
             barButMailSetup.Visibility = adminOnly;
+            barButAdmin.Visibility = adminOnly;
         }
 
         private void MainForm_Load(object sender, EventArgs e)
         {
             ApplyAdminVisibility();
-            LoadYearDropdown();
 
             // Backup warning for administrators (BackupStatus): the shared
             // database is backed up weekly by the collection app.
@@ -1463,49 +1523,21 @@ namespace MunicipalDiscount
                             MessageBoxButtons.OK, MessageBoxIcon.Warning);
                 };
         }
-        private void LoadYearDropdown()
-        {
-            barSubItemYear.ItemLinks.Clear();
-
-            using var conn = new SqlConnection(DatabaseConfig.ConnectionString);
-            conn.Open();
-            var cmd = conn.CreateCommand();
-            cmd.CommandText =
-                "SELECT DISTINCT Year_ " +
-                "FROM tbYearlyDiscounts " +
-                "ORDER BY Year_ DESC";
-
-            using var reader = cmd.ExecuteReader();
-            while (reader.Read())
-            {
-                int year = reader.GetInt32(0);
-                var item = new BarButtonItem();
-                item.Caption = year.ToString();
-                item.Tag = year;
-                item.ItemClick += YearItem_Click;
-                barSubItemYear.ItemLinks.Add(item);
-            }
-
-            // Default to most recent year from DB, not DateTime.Now.Year
-            if (barSubItemYear.ItemLinks.Count > 0)
-            {
-                _selectedYear = (int)barSubItemYear.ItemLinks[0].Item.Tag;
-            }
-
-            barSubItemYear.Caption = _selectedYear.ToString();
-        }
-
-        private void YearItem_Click(object sender, ItemClickEventArgs e)
-        {
-            _selectedYear = (int)e.Item.Tag;
-            barSubItemYear.Caption = _selectedYear.ToString();
-        }
 
         private void barButReportPreviouseYear_ItemClick(object sender, ItemClickEventArgs e)
         {
             if (!CheckPermission(PermissionManager.Reports)) return;
 
-            int reportYear = _selectedYear;
+            // השנה שנבחרה בסרגל, כמו בשני הדוחות האחרים. עד כה נלקחה השנה
+            // מרשימה נסתרת שתמיד עמדה על השנה האחרונה בנתונים.
+            if (!SessionData.SelectedYear.HasValue)
+            {
+                XtraMessageBox.Show("יש לבחור שנה בסרגל הכלים", "שגיאה",
+                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                return;
+            }
+
+            int reportYear = SessionData.SelectedYear.Value;
             Cursor.Current = Cursors.WaitCursor;
             try
             {
@@ -1535,102 +1567,6 @@ namespace MunicipalDiscount
                 Cursor.Current = Cursors.Default;
             }
 
-        }
-
-        /// <summary>
-        /// דוח כפל הנחות — לקוחות שיש להם יותר מקוד הנחה אחד באותה שנה.
-        ///
-        /// Runs report_multiple_discounts.py rather than repeating its queries
-        /// in C#. There was a second implementation here for an afternoon, and
-        /// the two drifted apart within hours — including the same SQL bug in
-        /// both. One report, one place; the button only launches it.
-        /// </summary>
-        private void barButMultiDiscounts_ItemClick(object sender, ItemClickEventArgs e)
-        {
-            if (!CheckPermission(PermissionManager.Reports)) return;
-
-            if (!SessionData.SelectedYear.HasValue)
-            {
-                XtraMessageBox.Show("יש לבחור שנה בסרגל הכלים", "שגיאה",
-                    MessageBoxButtons.OK, MessageBoxIcon.Warning);
-                return;
-            }
-
-            if (string.IsNullOrWhiteSpace(ManParameters.PythonScriptsPath))
-            {
-                XtraMessageBox.Show("נתיב סקריפטים Python לא הוגדר.", "שגיאה",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
-            string script = Path.Combine(ManParameters.PythonScriptsPath,
-                                         "report_multiple_discounts.py");
-
-            if (!File.Exists(script))
-            {
-                XtraMessageBox.Show($"קובץ Python לא נמצא:\n{script}", "שגיאה",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-                return;
-            }
-
-            int year = SessionData.SelectedYear.Value;
-            Cursor.Current = Cursors.WaitCursor;
-
-            try
-            {
-                var psi = new ProcessStartInfo
-                {
-                    FileName = "python",
-                    Arguments = $"\"{script}\" {year}",
-                    UseShellExecute = false,
-                    RedirectStandardOutput = true,
-                    RedirectStandardError = true,
-                    StandardOutputEncoding = Encoding.UTF8,
-                    StandardErrorEncoding = Encoding.UTF8,
-                    CreateNoWindow = true
-                };
-
-                using (Process process = Process.Start(psi))
-                {
-                    string output = process.StandardOutput.ReadToEnd();
-                    string error = process.StandardError.ReadToEnd();
-                    process.WaitForExit();
-
-                    if (process.ExitCode != 0)
-                    {
-                        XtraMessageBox.Show($"שגיאה בהפקת הדוח:\n{error}\n\n{output}", "שגיאה",
-                            MessageBoxButtons.OK, MessageBoxIcon.Error);
-                        return;
-                    }
-
-                    XtraMessageBox.Show(output.Trim(), "דוח כפל הנחות",
-                        MessageBoxButtons.OK, MessageBoxIcon.Information);
-
-                    // הדוח נכתב לתיקיית הדוחות והשורה האחרונה היא נתיב הקובץ.
-                    string last = output.Trim().Split('\n')[^1].Trim();
-
-                    if (last.StartsWith("Written: ", StringComparison.Ordinal))
-                    {
-                        string path = last.Substring("Written: ".Length).Trim();
-
-                        if (File.Exists(path))
-                            Process.Start(new ProcessStartInfo
-                            {
-                                FileName = path,
-                                UseShellExecute = true
-                            });
-                    }
-                }
-            }
-            catch (Exception ex)
-            {
-                XtraMessageBox.Show($"שגיאה בהפעלת הדוח:\n{ex.Message}", "שגיאה",
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
-            }
-            finally
-            {
-                Cursor.Current = Cursors.Default;
-            }
         }
 
         private void barButReportCurrentYear_ItemClick(object sender, ItemClickEventArgs e)
@@ -1817,6 +1753,9 @@ namespace MunicipalDiscount
                     UseShellExecute = false,
                     RedirectStandardOutput = true,
                     RedirectStandardError = true,
+                    // The script's messages to the operator are Hebrew.
+                    StandardOutputEncoding = Encoding.UTF8,
+                    StandardErrorEncoding = Encoding.UTF8,
                     CreateNoWindow = true
                 };
 
@@ -1960,6 +1899,15 @@ namespace MunicipalDiscount
                 // and handed to the operator as a workbook.
                 var blankValueRows = new DataTable();
 
+                // Assets the system holds for the file's year that the file no
+                // longer carries as מגורים — gone from it altogether, or now of a
+                // kind that is not imported. Nothing is deleted for them, so
+                // without this list they would stay in the system unnoticed.
+                var missingAssetRows = new DataTable();
+
+                // Step 2c, a later period only: the assets it adds.
+                var newAssetRows = new DataTable();
+
                 // Open Excel via COM
                 Type excelType = Type.GetTypeFromProgID("Excel.Application");
                 excel = Activator.CreateInstance(excelType);
@@ -2031,13 +1979,13 @@ namespace MunicipalDiscount
                     return;
                 }
 
-                // User, 2026-10-23: this import takes the year's FIRST charges
-                // file only — every line must be of period ("תקופה") 1. A later
-                // file would put sizes and kinds already changed during the year
-                // into tbYearlyDiscounts and open the year in
-                // tbGOutstandingBalances with them, so a file without the column,
-                // or with any line of another period, is refused before anything
-                // is written.
+                // User, 2026-10-23: the year is opened by its FIRST charges file
+                // (period "תקופה" 1) — that one sets billing, size and kind, and
+                // opens the year in tbGOutstandingBalances. A later file would put
+                // sizes and kinds already changed during the year there, so since
+                // 2026-11-13 a later period is accepted only as "add what is new"
+                // (see laterPeriod below). A file without the column, or mixing
+                // periods, is refused before anything is written.
                 if (colPeriod == -1)
                 {
                     XtraMessageBox.Show(
@@ -2047,6 +1995,10 @@ namespace MunicipalDiscount
                         "שגיאה", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
                 }
+                // The file's period ("תקופה") — every line must carry the same one.
+                // Period 1 is the year's opening file and does everything; a later
+                // period only ADDS what is new (user, 2026-11-13) — see laterPeriod.
+                int? filePeriod = null;
                 int otherPeriodRows = 0;
                 string firstOtherPeriod = "";
 
@@ -2091,7 +2043,11 @@ namespace MunicipalDiscount
                     }
 
                     string period = Cell(row, colPeriod);
-                    if (!decimal.TryParse(period, out decimal periodNum) || periodNum != 1)
+                    bool validPeriod = decimal.TryParse(period, out decimal periodNum)
+                                       && periodNum >= 1 && periodNum == Math.Floor(periodNum);
+                    if (validPeriod && filePeriod == null)
+                        filePeriod = (int)periodNum;
+                    if (!validPeriod || (int)periodNum != filePeriod)
                     {
                         if (otherPeriodRows++ == 0)
                             firstOtherPeriod = $"נכס {assetNumber}, שנה {rowYear}, תקופה {(period.Length > 0 ? period : "ריקה")}";
@@ -2125,11 +2081,55 @@ namespace MunicipalDiscount
                 {
                     XtraMessageBox.Show(
                         "הקליטה נעצרה — לא נשמר דבר.\n\n" +
-                        "נקלט רק קובץ החיוב הראשון של השנה: כל השורות חייבות להיות של תקופה 1.\n" +
-                        $"בקובץ {otherPeriodRows:N0} שורות של תקופה אחרת (הראשונה: {firstOtherPeriod}).\n\n" +
-                        "יש לבחור את קובץ החיוב הראשון של השנה.",
+                        $"כל שורות הקובץ חייבות להיות של אותה תקופה (תקופה {filePeriod}).\n" +
+                        $"בקובץ {otherPeriodRows:N0} שורות של תקופה אחרת או ללא תקופה (הראשונה: {firstOtherPeriod}).",
                         "שגיאה", MessageBoxButtons.OK, MessageBoxIcon.Error);
                     return;
+                }
+
+                // A later period (2, 3 …) — user, 2026-11-13: the bi-monthly files
+                // bring assets that did not exist in January (new buildings, and a
+                // new owner on an existing asset). Such a file only ADDS: new
+                // citizens and new year rows. It never changes billing, size or
+                // kind of a row already there — those stay the start-of-year values
+                // (the 2026-10-23 rule; MonicipalYBD tracks the changes) — and it
+                // never touches tbGOutstandingBalances. Allowed only once the
+                // year's period-1 file has opened the year.
+                bool laterPeriod = filePeriod > 1;
+                if (laterPeriod)
+                {
+                    var fileYears = staged.AsEnumerable().Select(r => r.Field<int>("Year_")).Distinct().OrderBy(y => y).ToList();
+                    var unopened = new List<int>();
+                    using (var conn = new SqlConnection(connectionString))
+                    {
+                        conn.Open();
+                        foreach (int y in fileYears)
+                        {
+                            using var opened = new SqlCommand(
+                                "SELECT COUNT(*) FROM tbYearlyDiscounts WHERE Year_ = @y", conn);
+                            opened.Parameters.Add("@y", SqlDbType.Int).Value = y;
+                            if (Convert.ToInt32(opened.ExecuteScalar()) == 0)
+                                unopened.Add(y);
+                        }
+                    }
+
+                    if (unopened.Count > 0)
+                    {
+                        XtraMessageBox.Show(
+                            "הקליטה נעצרה — לא נשמר דבר.\n\n" +
+                            $"זהו קובץ של תקופה {filePeriod}. יש לקלוט קודם את קובץ החיוב הראשון " +
+                            $"(תקופה 1) של שנת {string.Join(", ", unopened)}.",
+                            "שגיאה", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                        return;
+                    }
+
+                    if (XtraMessageBox.Show(
+                            $"זהו קובץ חיוב של תקופה {filePeriod}.\n\n" +
+                            "ייקלטו רק לקוחות ונכסים חדשים (כולל בעלים חדש של נכס קיים).\n" +
+                            "חיוב, שטח וסוג של נכסים קיימים לא ישתנו — הם נשארים כפי שנקלטו בתקופה 1.\n\n" +
+                            "להמשיך?",
+                            "קליטת תקופה מאוחרת", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes)
+                        return;
                 }
 
                 if (staged.Rows.Count == 0)
@@ -2171,17 +2171,43 @@ namespace MunicipalDiscount
                                 bulk.WriteToServer(staged);
                             }
 
-                            // The file repeats a property once per billing period, so
-                            // collapse to one line per citizen + property + year.
-                            using (var collapse = new SqlCommand(@"
+                            // Collapse to one line per citizen + property + year: the
+                            // file repeats a property once per billing period, and lists
+                            // it once per kind when it has more than one (a dwelling and
+                            // a storeroom, 100 + 110; a dwelling and a shop, 100 + 808).
+                            //
+                            // ONE WHOLE LINE is kept — residential first, then the highest
+                            // charge — so kind, size and billing stay those of the same
+                            // line. It used to take MAX of each column separately: the
+                            // dwelling + shop asset 40106500 got kind 808 and was dropped
+                            // as non-residential together with the dwelling (7 dwellings
+                            // in the 2026 period-1 file), and a dwelling + storeroom got
+                            // kind 110. The municipality computes the discount on the
+                            // dwelling line alone (2026: 40808600, 90103400, 40106500 —
+                            // discount ÷ rate = the dwelling's charge, not the sum), so
+                            // the dwelling line is the right one to keep.
+                            // ApplyBillingToOutstanding keeps the highest charge too.
+                            //
+                            // NO PARAMETERS on this command: a parameterised command runs
+                            // through sp_executesql, and a #b made by SELECT … INTO inside
+                            // it is dropped when that call ends — the next step then fails
+                            // with "Invalid object name '#b'". The category is the
+                            // ResidentialCategory constant, written into the text.
+                            using (var collapse = new SqlCommand($@"
                                 SELECT AssetNumber, ClientNumber, Year_,
-                                       MAX(ClientName)    AS ClientName,
-                                       MAX(AnnualBilling) AS AnnualBilling,
-                                       MAX(AssetSize)     AS AssetSize,
-                                       MAX(AssetCode)     AS AssetCode
+                                       ClientName, AnnualBilling, AssetSize, AssetCode
                                 INTO   #b
-                                FROM   #billing
-                                GROUP  BY AssetNumber, ClientNumber, Year_;", conn, tx))
+                                FROM  (SELECT b.AssetNumber, b.ClientNumber, b.Year_,
+                                              MAX(b.ClientName) OVER (PARTITION BY b.AssetNumber, b.ClientNumber, b.Year_)
+                                                  AS ClientName,
+                                              b.AnnualBilling, b.AssetSize, b.AssetCode,
+                                              ROW_NUMBER() OVER (
+                                                  PARTITION BY b.AssetNumber, b.ClientNumber, b.Year_
+                                                  ORDER BY CASE WHEN k.Category = N'{ResidentialCategory}' THEN 0 ELSE 1 END,
+                                                           b.AnnualBilling DESC, b.AssetSize DESC) AS rn
+                                       FROM   #billing b
+                                       LEFT   JOIN tbGAssetKinds k ON k.Code = b.AssetCode) x
+                                WHERE  rn = 1;", conn, tx))
                             {
                                 collapse.ExecuteNonQuery();
                             }
@@ -2192,8 +2218,11 @@ namespace MunicipalDiscount
                             //     asset's kind and size there once, so a later charges
                             //     file can be compared with them (MonicipalYBD finds
                             //     kind / size changes). User, 2026-10-18.
-                            ApplyBillingToOutstanding(conn, tx, out obSet, out obAdded,
-                                                      out obYearDone, out obInvalid);
+                            //     A later period never does this: the year is opened
+                            //     by its period-1 file only.
+                            if (!laterPeriod)
+                                ApplyBillingToOutstanding(conn, tx, out obSet, out obAdded,
+                                                          out obYearDone, out obInvalid);
 
                             // 0a. only מגורים. The kind code is matched against
                             //     tbGAssetKinds, and everything else — מסחר, תעשיה,
@@ -2343,7 +2372,68 @@ namespace MunicipalDiscount
                                 ORDER BY b.ClientNumber, b.AssetNumber;", conn, tx))
                             using (var blanksAdapter = new SqlDataAdapter(blanks))
                             {
-                                blanksAdapter.Fill(blankValueRows);
+                                // A later period changes nothing on existing rows,
+                                // so it has no changes to list.
+                                if (!laterPeriod)
+                                    blanksAdapter.Fill(blankValueRows);
+                            }
+
+                            // 2b. assets of the file's years that the file no longer
+                            //     carries. Matched by asset number only, not client:
+                            //     an asset that moved to another owner is still in
+                            //     the file and is not "gone". #b is the file after
+                            //     the מגורים filter and the asset-number repair;
+                            //     #billing is the whole file, all kinds, and says
+                            //     whether a missing asset is there as another kind.
+                            using (var missing = new SqlCommand(@"
+                                SELECT c.ClientNumber, c.ClientName, y.Year_, y.AssetNumber,
+                                       y.AnnualBilling AS ExistingBilling,
+                                       y.AssetSize     AS ExistingSize,
+                                       y.AssetCode     AS ExistingCode,
+                                       f.AssetCode     AS FileCode,
+                                       CASE WHEN f.AssetNumber IS NULL THEN 0 ELSE 1 END AS InFile,
+                                       (SELECT COUNT(*) FROM tbDiscountRequests r
+                                        WHERE r.YearlyDiscountId = y.ID) AS Requests
+                                FROM   tbYearlyDiscounts y
+                                INNER  JOIN tbClients c ON c.ID = y.ClientId
+                                OUTER  APPLY (SELECT TOP 1 x.AssetNumber, x.AssetCode
+                                              FROM   #billing x
+                                              WHERE  x.AssetNumber = y.AssetNumber
+                                                AND  x.Year_       = y.Year_
+                                              ORDER  BY ISNULL(x.AnnualBilling, 0) DESC) f
+                                WHERE  y.Year_ IN (SELECT DISTINCT Year_ FROM #billing)
+                                  AND  NOT EXISTS (SELECT 1 FROM #b b
+                                                   WHERE b.AssetNumber = y.AssetNumber
+                                                     AND b.Year_       = y.Year_)
+                                ORDER BY y.Year_, c.ClientNumber, y.AssetNumber;", conn, tx))
+                            using (var missingAdapter = new SqlDataAdapter(missing))
+                            {
+                                missingAdapter.Fill(missingAssetRows);
+                            }
+
+                            // 2c. a later period: the year rows step 3 is about to
+                            //     add, listed for the operator — read first, so
+                            //     "OtherOwners" still shows who held the asset before.
+                            if (laterPeriod)
+                            {
+                                using var added = new SqlCommand(@"
+                                    SELECT b.ClientNumber, b.ClientName, b.Year_, b.AssetNumber,
+                                           b.AnnualBilling, b.AssetSize, b.AssetCode,
+                                           (SELECT STRING_AGG(c2.ClientNumber, N', ')
+                                            FROM   tbYearlyDiscounts y2
+                                            INNER  JOIN tbClients c2 ON c2.ID = y2.ClientId
+                                            WHERE  y2.Year_ = b.Year_
+                                              AND  y2.AssetNumber = b.AssetNumber) AS OtherOwners
+                                    FROM   #b b
+                                    WHERE  b.ClientNumber IS NOT NULL
+                                      AND  NOT EXISTS (SELECT 1 FROM tbYearlyDiscounts y
+                                                       INNER JOIN tbClients c ON c.ID = y.ClientId
+                                                       WHERE c.ClientNumber = b.ClientNumber
+                                                         AND y.Year_ = b.Year_
+                                                         AND y.AssetNumber = b.AssetNumber)
+                                    ORDER BY b.ClientNumber, b.AssetNumber;", conn, tx);
+                                using var addedAdapter = new SqlDataAdapter(added);
+                                addedAdapter.Fill(newAssetRows);
                             }
 
                             // 3. year rows for properties not in the system yet —
@@ -2362,7 +2452,11 @@ namespace MunicipalDiscount
                                 createdRows = addRows.ExecuteNonQuery();
                             }
 
-                            // 4. the figures themselves, on rows that were already there
+                            // 4. the figures themselves, on rows that were already there.
+                            //    Steps 4 and 5 are period 1 only — a later period
+                            //    leaves existing rows as they are.
+                            if (!laterPeriod)
+                            {
                             using (var setBilling = new SqlCommand(@"
                                 UPDATE y
                                 SET    y.AnnualBilling = b.AnnualBilling,
@@ -2394,6 +2488,7 @@ namespace MunicipalDiscount
                             {
                                 updatedRows += noClient.ExecuteNonQuery();
                             }
+                            }
 
                             using (var stillMissing = new SqlCommand(@"
                                 SELECT b.AssetNumber, b.AnnualBilling, b.AssetSize
@@ -2411,6 +2506,22 @@ namespace MunicipalDiscount
                                         reader.IsDBNull(1) ? 0m : reader.GetDecimal(1),
                                         reader.IsDBNull(2) ? 0m : reader.GetDecimal(2)));
                                 }
+                            }
+
+                            // tbImportLog — one row per year the file carries. The
+                            // file figures are every line read (all kinds); the
+                            // loaded figures are the residential year rows held now.
+                            foreach (var fileYear in staged.AsEnumerable().GroupBy(r => r.Field<int>("Year_")))
+                            {
+                                DiscountRepository.WriteImportLog(conn, tx,
+                                    DiscountRepository.ImportBilling, fileYear.Key, filePeriod, filePath,
+                                    SessionData.CurrentUserId,
+                                    fileYear.Count(),
+                                    fileYear.Sum(r => r.Field<decimal>("AnnualBilling")),
+                                    skippedLines: invalidRows,
+                                    notes: $"נוספו {createdRows}, עודכנו {updatedRows}, " +
+                                           $"לא מגורים {skippedOtherCategory}, ללא סיווג {skippedUnknownKind}, " +
+                                           $"ללא מספר לקוח ולא נמצאו {notFoundRows.Count}");
                             }
 
                             tx.Commit();
@@ -2431,9 +2542,31 @@ namespace MunicipalDiscount
 
                 // Blank billing or area: put in front of the operator at once, since
                 // the file has to be corrected and those properties imported again.
-                if (blankValueRows.Rows.Count > 0)
+                if (blankValueRows.Rows.Count > 0 || missingAssetRows.Rows.Count > 0 || newAssetRows.Rows.Count > 0)
                 {
-                    SaveBillingBlankValues(blankValueRows);
+                    SaveBillingBlankValues(blankValueRows, missingAssetRows, newAssetRows);
+                }
+
+                if (laterPeriod)
+                {
+                    int ownerChanges = newAssetRows.AsEnumerable().Count(r => r["OtherOwners"] != DBNull.Value);
+                    XtraMessageBox.Show(
+                        $"קליטת חיוב תקופה {filePeriod} הושלמה — נקלטו רק חדשים.\n\n" +
+                        $"נוספו נכסים: {createdRows}\n" +
+                        $"   מזה בעלים חדש לנכס קיים: {ownerChanges}\n" +
+                        $"לקוחות חדשים שנוספו: {newClients}\n" +
+                        $"נכסים קיימים — לא שונו (חיוב, שטח וסוג נשארים מתקופה 1)\n" +
+                        $"שורות שאינן נכסים: {invalidRows}\n" +
+                        $"מספרי נכס שתוקנו: {assetsRepaired}\n" +
+                        $"מספרי נכס פגומים שלא ניתן לתקן: {assetsStillSuspect}\n" +
+                        $"נכסים שאינם מגורים — לא נקלטו: {skippedOtherCategory}\n" +
+                        $"נכסים ללא סיווג — לא נקלטו: {skippedUnknownKind}\n" +
+                        $"ללא מספר לקוח ולא נמצאו: {notFoundRows.Count} (נשמרו לקובץ)\n" +
+                        $"נכסים שנעלמו מהקובץ: {missingAssetRows.Rows.Count} (נשמרו לקובץ שנפתח)\n\n" +
+                        "טבלת החייבים (גבייה) לא שונתה.\n" +
+                        "כדי לשייך הנחות לנכסים החדשים — יש לקלוט שוב את קובץ ההנחות.",
+                        "הצלחה", MessageBoxButtons.OK, MessageBoxIcon.Information);
+                    return;
                 }
 
                 XtraMessageBox.Show(
@@ -2448,10 +2581,11 @@ namespace MunicipalDiscount
                     $"נכסים שאינם מגורים — לא נקלטו: {skippedOtherCategory}\n" +
                     $"נכסים ללא סיווג — לא נקלטו: {skippedUnknownKind}\n" +
                     $"ללא מספר לקוח ולא נמצאו: {notFoundRows.Count} (נשמרו לקובץ)\n" +
-                    $"ערכים חסרים ושינויים: {blankValueRows.Rows.Count} (נשמרו לקובץ שנפתח)\n\n" +
+                    $"ערכים חסרים ושינויים: {blankValueRows.Rows.Count} (נשמרו לקובץ שנפתח)\n" +
+                    $"נכסים שנעלמו מהקובץ: {missingAssetRows.Rows.Count} (נשמרו לקובץ שנפתח)\n\n" +
                     $"טבלת החייבים — פתיחת השנה (סוג וגודל נכס לבדיקת שינויים):\n" +
                     (obYearDone.Length > 0
-                        ? $"שנת {obYearDone} כבר נפתחה בקליטה הראשונה של השנה — לא שונה דבר\n"
+                        ? $"שנת {obYearDone} כבר נפתחה, או שהיא שנה קודמת לשנה שנפתחה — לא שונה דבר\n"
                         : "") +
                     $"נוספו שורות לנכסים מחויבים: {obAdded}\n" +
                     $"נקבעו סוג וגודל בשורות קיימות: {obSet}\n" +
@@ -2479,11 +2613,14 @@ namespace MunicipalDiscount
         /// tbMainParameters (via <see cref="ManParameters"/>) — when it exists on disk.
         /// Returns the selected file path, or null if the user cancelled.
         /// </summary>
-        private string? SelectImportFile(string? defaultFolder, string title)
+        private const string ExcelFilter =
+            "Excel Files (*.xls;*.xlsx;*.xlsm)|*.xls;*.xlsx;*.xlsm|All Files (*.*)|*.*";
+
+        private string? SelectImportFile(string? defaultFolder, string title, string filter = ExcelFilter)
         {
             using (OpenFileDialog openDialog = new OpenFileDialog())
             {
-                openDialog.Filter = "Excel Files (*.xls;*.xlsx;*.xlsm)|*.xls;*.xlsx;*.xlsm|All Files (*.*)|*.*";
+                openDialog.Filter = filter;
                 openDialog.Title = title;
 
                 if (!string.IsNullOrWhiteSpace(defaultFolder) && Directory.Exists(defaultFolder))
@@ -2508,10 +2645,5 @@ namespace MunicipalDiscount
             }
         }
 
-        private void barButUserPermissions_ItemClick(object sender, ItemClickEventArgs e)
-        {
-            if (!CheckPermission(PermissionManager.UserManagement)) return;
-            OpenChildForm<UserPermissionsForm>();
-        }
     }
 }

@@ -3,7 +3,7 @@
 **במחלקה:** `Classes/CurrentYearDiscountAuditReport.cs`
 **בסרגל:** *דוחות* → `barButReportCurrentYear`
 **פלט:** `ניתוח_הנחות_שנה_שוטפת_<שנה>_<חותמת>.xlsx` + `.pdf` בתיקיית הדוחות
-(`C:\MunicipalDiscount\Reports`, מוצגת בסייר כ־**דוחות**)
+(`C:\Users\User\MunicipalDiscount\Reports`, מוצגת בסייר כ־**דוחות**)
 
 הדוח מאתר תושבים שקיבלו הנחה **גדולה מהמותר בחוק**. אותו חישוב מזין את
 `GenerateLetters`, שמפיק לכל שורה מכתב דרישה עם הנוסח שב־`IllegalDiscountMessage`:

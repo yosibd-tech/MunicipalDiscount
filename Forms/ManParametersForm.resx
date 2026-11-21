@@ -117,31 +117,4 @@
   <resheader name="writer">
     <value>System.Resources.ResXResourceWriter, System.Windows.Forms, Version=4.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089</value>
   </resheader>
-  <assembly alias="DevExpress.Data.v25.2" name="DevExpress.Data.v25.2, Culture=neutral, PublicKeyToken=b88d1754d700e49a" />
-  <data name="ManParametersForm.IconOptions.SvgImage" type="DevExpress.Utils.Svg.SvgImage, DevExpress.Data.v25.2" mimetype="application/x-microsoft.net.object.bytearray.base64">
-    <value>
-        AAEAAAD/////AQAAAAAAAAAMAgAAAFlEZXZFeHByZXNzLkRhdGEudjI1LjIsIFZlcnNpb249MjUuMi4z
-        LjAsIEN1bHR1cmU9bmV1dHJhbCwgUHVibGljS2V5VG9rZW49Yjg4ZDE3NTRkNzAwZTQ5YQUBAAAAHURl
-        dkV4cHJlc3MuVXRpbHMuU3ZnLlN2Z0ltYWdlAQAAAAREYXRhBwICAAAACQMAAAAPAwAAAEwEAAAC77u/
-        PD94bWwgdmVyc2lvbj0nMS4wJyBlbmNvZGluZz0nVVRGLTgnPz4NCjxzdmcgd2lkdGg9IjMycHgiIGhl
-        aWdodD0iMzJweCIgdmlld0JveD0iMCAwIDMyIDMyIiB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAw
-        MC9zdmciPg0KICA8c3R5bGUgdHlwZT0idGV4dC9jc3MiPi5CbHVle2ZpbGw6IzExNzdENzt9LlllbGxv
-        d3tmaWxsOiNGRkIxMTU7fS5SZWR7ZmlsbDojRDExQzFDO30uR3JlZW57ZmlsbDojMDM5QzIzO30uQmxh
-        Y2t7ZmlsbDojNzI3MjcyO30uV2hpdGV7ZmlsbDojRkZGRkZGO30uc3Qwe29wYWNpdHk6MC41O30uc3Qx
-        e29wYWNpdHk6MC43NTt9PC9zdHlsZT4NCiAgPHJlY3QgeD0iMTQuNSIgeT0iMiIgd2lkdGg9IjMiIGhl
-        aWdodD0iNiIgY2xhc3M9IkJsdWUiIC8+DQogIDxyZWN0IHg9IjE0LjUiIHk9IjI0IiB3aWR0aD0iMyIg
-        aGVpZ2h0PSI2IiBjbGFzcz0iQmx1ZSIgLz4NCiAgPHJlY3QgeD0iMiIgeT0iMTQuNSIgd2lkdGg9IjYi
-        IGhlaWdodD0iMyIgY2xhc3M9IkJsdWUiIC8+DQogIDxyZWN0IHg9IjI0IiB5PSIxNC41IiB3aWR0aD0i
-        NiIgaGVpZ2h0PSIzIiBjbGFzcz0iQmx1ZSIgLz4NCiAgPHJlY3QgeD0iMTQuNSIgeT0iMiIgd2lkdGg9
-        IjMiIGhlaWdodD0iNiIgY2xhc3M9IkJsdWUiIHRyYW5zZm9ybT0icm90YXRlKDQ1LCAxNiwgMTYpIiAv
-        Pg0KICA8cmVjdCB4PSIxNC41IiB5PSIyNCIgd2lkdGg9IjMiIGhlaWdodD0iNiIgY2xhc3M9IkJsdWUi
-        IHRyYW5zZm9ybT0icm90YXRlKDQ1LCAxNiwgMTYpIiAvPg0KICA8cmVjdCB4PSIyIiB5PSIxNC41IiB3
-        aWR0aD0iNiIgaGVpZ2h0PSIzIiBjbGFzcz0iQmx1ZSIgdHJhbnNmb3JtPSJyb3RhdGUoNDUsIDE2LCAx
-        NikiIC8+DQogIDxyZWN0IHg9IjI0IiB5PSIxNC41IiB3aWR0aD0iNiIgaGVpZ2h0PSIzIiBjbGFzcz0i
-        Qmx1ZSIgdHJhbnNmb3JtPSJyb3RhdGUoNDUsIDE2LCAxNikiIC8+DQogIDxjaXJjbGUgY3g9IjE2IiBj
-        eT0iMTYiIHI9IjkiIGNsYXNzPSJCbHVlIiAvPg0KICA8Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSI1
-        IiBjbGFzcz0iWWVsbG93IiAvPg0KICA8Y2lyY2xlIGN4PSIxNiIgY3k9IjE2IiByPSIzIiBjbGFzcz0i
-        V2hpdGUiIC8+DQo8L3N2Zz4L
-</value>
-  </data>
 </root>

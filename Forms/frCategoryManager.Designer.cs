@@ -1,4 +1,4 @@
-using DevExpress.XtraEditors;
+﻿using DevExpress.XtraEditors;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -21,6 +21,15 @@ namespace MunicipalDiscount
 
         private void InitializeComponent()
         {
+            DevExpress.Utils.SuperToolTip superToolTip1 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem1 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem1 = new DevExpress.Utils.ToolTipItem();
+            DevExpress.Utils.SuperToolTip superToolTip2 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem2 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem2 = new DevExpress.Utils.ToolTipItem();
+            DevExpress.Utils.SuperToolTip superToolTip3 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem3 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem3 = new DevExpress.Utils.ToolTipItem();
             lblTitle = new LabelControl();
             listBox = new ListBoxControl();
             lblNew = new LabelControl();
@@ -77,6 +86,11 @@ namespace MunicipalDiscount
             btnAdd.Anchor = AnchorStyles.Bottom | AnchorStyles.Right;
             btnAdd.Location = new Point(250, 314);
             btnAdd.Name = "btnAdd";
+            toolTipTitleItem1.Text = "הוסף";
+            toolTipItem1.Text = "הוספת קטגוריה חדשה.";
+            superToolTip1.Items.Add(toolTipTitleItem1);
+            superToolTip1.Items.Add(toolTipItem1);
+            btnAdd.SuperTip = superToolTip1;
             btnAdd.Size = new Size(100, 23);
             btnAdd.TabIndex = 4;
             btnAdd.Text = "הוסף";
@@ -91,6 +105,11 @@ namespace MunicipalDiscount
             btnDelete.Appearance.Options.UseForeColor = true;
             btnDelete.Location = new Point(10, 350);
             btnDelete.Name = "btnDelete";
+            toolTipTitleItem2.Text = "מחק נבחרת";
+            toolTipItem2.Text = "מחיקת הקטגוריה הנבחרת.";
+            superToolTip2.Items.Add(toolTipTitleItem2);
+            superToolTip2.Items.Add(toolTipItem2);
+            btnDelete.SuperTip = superToolTip2;
             btnDelete.Size = new Size(160, 28);
             btnDelete.TabIndex = 5;
             btnDelete.Text = "מחק נבחרת";
@@ -106,6 +125,11 @@ namespace MunicipalDiscount
             btnOk.DialogResult = DialogResult.OK;
             btnOk.Location = new Point(260, 350);
             btnOk.Name = "btnOk";
+            toolTipTitleItem3.Text = "אישור";
+            toolTipItem3.Text = "סגירת החלון וחזרה לקודי ההנחות.";
+            superToolTip3.Items.Add(toolTipTitleItem3);
+            superToolTip3.Items.Add(toolTipItem3);
+            btnOk.SuperTip = superToolTip3;
             btnOk.Size = new Size(90, 28);
             btnOk.TabIndex = 6;
             btnOk.Text = "אישור";

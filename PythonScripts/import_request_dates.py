@@ -5,8 +5,10 @@ Called from MainForm.barButImportRequestDates with the file the user picked:
 
     python import_request_dates.py <file_path> <year> [--force] [--dry-run]
 
-The file is the municipality's movements export ("כל התנועות"), a real .xlsx —
-not the tab-separated report 203 file that import_discounts.py reads. Report 203
+The file is the municipality's movements export ("כל התנועות"), as a real
+.xlsx or as the system's own .csv (comma-separated, Windows-1255 Hebrew, dates
+as dd/mm/yyyy) — not the tab-separated report 203 file that import_discounts.py
+reads. Report 203
 carries no date at all, which is why RequestDate is inserted NULL there and
 filled here.
 
@@ -46,6 +48,9 @@ already entered through RequestDateForm survives the import; --force overwrites
 it. --dry-run reports every number below and writes nothing.
 """
 
+import csv
+import datetime
+import os
 import sys
 
 import openpyxl
@@ -54,6 +59,7 @@ import pyodbc
 # מחרוזת החיבור מגיעה מ-appsettings.json ומפוענחת ב-DPAPI —
 # אין סיסמה בקוד. ראה db_config.py.
 from db_config import CONN_STR
+from import_log import write_import_log, REQUEST_DATES
 
 # The messages travel back to MainForm through stdout and are shown in a
 # message box, so they must survive the console's own code page.
@@ -78,6 +84,47 @@ def cell_text(value):
         value = int(value)
     text = str(value).strip()
     return text or None
+
+
+def to_date(value):
+    """תאריך גביה as a date: a workbook cell gives a datetime, the CSV gives
+    dd/mm/yyyy text. Anything else is no date."""
+    if value is None:
+        return None
+    if isinstance(value, datetime.datetime):
+        return value.date()
+    if isinstance(value, datetime.date):
+        return value
+    text = str(value).strip()
+    for fmt in ('%d/%m/%Y', '%d/%m/%y', '%d.%m.%Y', '%Y-%m-%d'):
+        try:
+            return datetime.datetime.strptime(text, fmt).date()
+        except ValueError:
+            pass
+    return None
+
+
+def read_csv(file_path):
+    """The movements export as the municipal system saves it: comma-separated,
+    Windows-1255. The header row is padded (' מספר לקוח'), and data rows carry
+    more trailing fields than the header names — columns are taken by header
+    position, so the extra ones are simply never read.
+
+    Returns (headers, rows): blank fields become None, like an empty cell."""
+    raw = open(file_path, 'rb').read()
+    for encoding in ('utf-8-sig', 'cp1255'):
+        try:
+            text = raw.decode(encoding)
+            break
+        except UnicodeDecodeError:
+            continue
+    else:
+        text = raw.decode('cp1255', errors='replace')
+
+    reader = csv.reader(text.splitlines())
+    headers = [(h or '').strip() for h in next(reader, [])]
+    rows = [[(v if v.strip() else None) for v in row] for row in reader]
+    return headers, rows
 
 
 def find_sheet(workbook):
@@ -125,12 +172,21 @@ def main():
         print("WARNING: tbDiscountsCodes holds no municipal discount codes")
     print(f"Codes registered in tbDiscountsCodes: {len(codes)}")
 
-    # ── 2. The movements sheet ──
-    workbook = openpyxl.load_workbook(file_path, read_only=True, data_only=True)
-    sheet_name, sheet, headers = find_sheet(workbook)
-    if sheet is None:
-        print(f"ERROR: no sheet in the file has both '{COL_ACTION}' and '{COL_DATE}' columns")
-        sys.exit(1)
+    # ── 2. The movements sheet (or the CSV) ──
+    workbook = None
+    if os.path.splitext(file_path)[1].lower() == '.csv':
+        sheet_name = os.path.basename(file_path)
+        headers, rows = read_csv(file_path)
+        if COL_ACTION not in headers or COL_DATE not in headers:
+            print(f"ERROR: the file has no '{COL_ACTION}' and '{COL_DATE}' columns")
+            sys.exit(1)
+    else:
+        workbook = openpyxl.load_workbook(file_path, read_only=True, data_only=True)
+        sheet_name, sheet, headers = find_sheet(workbook)
+        if sheet is None:
+            print(f"ERROR: no sheet in the file has both '{COL_ACTION}' and '{COL_DATE}' columns")
+            sys.exit(1)
+        rows = sheet.iter_rows(min_row=2, values_only=True)
 
     try:
         idx = {name: headers.index(name)
@@ -147,10 +203,13 @@ def main():
     no_date = 0
     first_date = {}
 
-    for row in sheet.iter_rows(min_row=2, values_only=True):
+    width = max(idx.values()) + 1
+    for row in rows:
         if not any(v is not None for v in row):
             continue
         rows_read += 1
+        if len(row) < width:
+            row = list(row) + [None] * (width - len(row))
 
         action = cell_text(row[idx[COL_ACTION]])
         if action is None or not action.isdigit():
@@ -163,11 +222,10 @@ def main():
             other_year += 1
             continue
 
-        collected = row[idx[COL_DATE]]
+        collected = to_date(row[idx[COL_DATE]])
         if collected is None:
             no_date += 1
             continue
-        collected = collected.date() if hasattr(collected, 'date') else collected
 
         client = cell_text(row[idx[COL_CLIENT]])
         asset = cell_text(row[idx[COL_ASSET]])
@@ -179,7 +237,8 @@ def main():
         if key not in first_date or collected < first_date[key]:
             first_date[key] = collected
 
-    workbook.close()
+    if workbook is not None:
+        workbook.close()
     print(f"File: {rows_read} rows — {no_action_code} with no numeric action code, "
           f"{other_year} of another year, {no_date} unusable")
     print(f"Dated movements for {year}: {len(first_date)} (client + asset + code), "
@@ -269,6 +328,13 @@ def main():
             conn.rollback()
             print(f"DRY RUN — would have updated {updated} requests; nothing was written")
         else:
+            # tbImportLog: movements have no amount; the loaded figure is the
+            # number of requests of the year that carry a date.
+            write_import_log(cursor, REQUEST_DATES, year, file_path, None,
+                             rows_read, None, other_year, None,
+                             no_action_code + no_date,
+                             notes=f"תנועות מתוארכות {len(first_date)}, הותאמו לבקשה {matched}, "
+                                   f"עודכנו {updated}, נשארו ללא תאריך {still_null}")
             conn.commit()
             print(f"Updated {updated} requests with a RequestDate")
         print(f"{year}: {total} requests, {still_null} still without a date")

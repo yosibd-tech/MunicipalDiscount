@@ -1,4 +1,4 @@
-using DevExpress.XtraEditors;
+﻿using DevExpress.XtraEditors;
 using System.Drawing;
 using System.Windows.Forms;
 
@@ -21,6 +21,15 @@ namespace MunicipalDiscount
 
         private void InitializeComponent()
         {
+            DevExpress.Utils.SuperToolTip superToolTip1 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem1 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem1 = new DevExpress.Utils.ToolTipItem();
+            DevExpress.Utils.SuperToolTip superToolTip2 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem2 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem2 = new DevExpress.Utils.ToolTipItem();
+            DevExpress.Utils.SuperToolTip superToolTip3 = new DevExpress.Utils.SuperToolTip();
+            DevExpress.Utils.ToolTipTitleItem toolTipTitleItem3 = new DevExpress.Utils.ToolTipTitleItem();
+            DevExpress.Utils.ToolTipItem toolTipItem3 = new DevExpress.Utils.ToolTipItem();
             grpConnection = new GroupControl();
             txtServer = new TextEdit();
             lblServer = new LabelControl();
@@ -205,6 +214,11 @@ namespace MunicipalDiscount
             btnTest.Anchor = AnchorStyles.Top;
             btnTest.Location = new Point(14, 11);
             btnTest.Name = "btnTest";
+            toolTipTitleItem1.Text = "בדוק חיבור";
+            toolTipItem1.Text = "בדיקה שאפשר להתחבר לשרת ולמסד הנתונים עם הפרטים שעל המסך. דבר אינו נשמר.";
+            superToolTip1.Items.Add(toolTipTitleItem1);
+            superToolTip1.Items.Add(toolTipItem1);
+            btnTest.SuperTip = superToolTip1;
             btnTest.Size = new Size(110, 28);
             btnTest.TabIndex = 0;
             btnTest.Text = "בדוק חיבור";
@@ -215,6 +229,11 @@ namespace MunicipalDiscount
             btnSave.Anchor = AnchorStyles.Top;
             btnSave.Location = new Point(134, 11);
             btnSave.Name = "btnSave";
+            toolTipTitleItem2.Text = "שמור";
+            toolTipItem2.Text = "שמירת פרטי החיבור. אחרי שינוי יש להפעיל את התוכנה מחדש.";
+            superToolTip2.Items.Add(toolTipTitleItem2);
+            superToolTip2.Items.Add(toolTipItem2);
+            btnSave.SuperTip = superToolTip2;
             btnSave.Size = new Size(110, 28);
             btnSave.TabIndex = 1;
             btnSave.Text = "שמור";
@@ -225,6 +244,11 @@ namespace MunicipalDiscount
             btnCancel.Anchor = AnchorStyles.Top;
             btnCancel.Location = new Point(254, 11);
             btnCancel.Name = "btnCancel";
+            toolTipTitleItem3.Text = "ביטול";
+            toolTipItem3.Text = "סגירה בלי לשמור.";
+            superToolTip3.Items.Add(toolTipTitleItem3);
+            superToolTip3.Items.Add(toolTipItem3);
+            btnCancel.SuperTip = superToolTip3;
             btnCancel.Size = new Size(110, 28);
             btnCancel.TabIndex = 2;
             btnCancel.Text = "ביטול";

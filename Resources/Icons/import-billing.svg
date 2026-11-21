@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <style type="text/css">.Blue{fill:#1177D7;}.Yellow{fill:#FFB115;}.Red{fill:#D11C1C;}.Green{fill:#039C23;}.Black{fill:#727272;}.White{fill:#FFFFFF;}.st0{opacity:0.5;}.st1{opacity:0.75;}</style>
+<path class="Blue" d="M6 3 h14 l2 2 v22 l-2.2 -1.4 -2.2 1.4 -2.2 -1.4 -2.2 1.4 -2.2 -1.4 -2.2 1.4 -2.2 -1.4 -2.2 1.4 v-22 Z"/>
+<rect class="White" x="9" y="8" width="11" height="1.7" rx="0.8"/><rect class="White" x="9" y="12" width="11" height="1.7" rx="0.8"/><rect class="White" x="9" y="16" width="7" height="1.7" rx="0.8"/>
+<path class="Yellow" d="M27 15 v6 h3 l-4.5 5.5 -4.5 -5.5 h3 v-6 Z"/>
+</svg>

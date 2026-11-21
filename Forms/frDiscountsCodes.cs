@@ -156,11 +156,6 @@ namespace MunicipalDiscount
                 }
             };
 
-            // The year filter and "copy year" belong to the old one-row-per-year
-            // model. Copying a year is what the dated rates replaced: a mid-year
-            // change is one new rate version, and a new year needs nothing at all.
-            barEditYear.Visibility = BarItemVisibility.Never;
-            btnCopyCodes.Visibility = BarItemVisibility.Never;
 
 
             this.FormClosing += frDiscountsCodes_FormClosing;
@@ -693,10 +688,6 @@ namespace MunicipalDiscount
 
         // ── Year filter — kept only because the designer wires the event ──
         //    A code has no year any more, so there is nothing to filter by.
-        private void barEditYear_EditValueChanged(object sender, EventArgs e)
-        {
-        }
-
         // ── Load categories into combobox ────────────────────────────────
         private void LoadCategories()
         {
@@ -1074,19 +1065,6 @@ namespace MunicipalDiscount
                 foreach (var cat in frm.Categories.OrderBy(c => c))
                     repositoryItemComboCategories.Items.Add(cat);
             }
-        }
-
-        // ── "Copy discount codes from one year to another" — no longer exists ──
-        //    Copying a year was how a new year got its codes when a code had one
-        //    row per year. Codes are now year-less and a rate change is one dated
-        //    version, so there is nothing to copy. The button is hidden; this
-        //    handler stays only because the designer wires the event.
-        private void btnCopyCodes_ItemClick(object sender, ItemClickEventArgs e)
-        {
-            XtraMessageBox.Show(
-                "העתקת קודים בין שנים בוטלה.\n\n" +
-                "קוד הנחה אינו שייך לשנה — שינוי תעריף נרשם כגרסה חדשה עם תאריך תחילת תוקף, בטבלה התחתונה.",
-                "לא נדרש עוד", MessageBoxButtons.OK, MessageBoxIcon.Information);
         }
 
         private void btnExportExcel_ItemClick(object sender, ItemClickEventArgs e)

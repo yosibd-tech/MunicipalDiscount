@@ -13,6 +13,9 @@ namespace MunicipalDiscount.Classes
         public const string IncomeDiscountCriteria = "IncomeDiscountCriteria";
         public const string MinimumWage = "MinimumWage";
         public const string DiscountEligibility = "DiscountEligibility";
+        // The name is historical: the year-to-year copy it once guarded is gone,
+        // and it now guards the codes-and-rates import on frDiscountsCodes. The
+        // string stays, because it is what tbUserPermissions holds.
         public const string CopyDiscounts = "CopyDiscounts";
         public const string UserManagement = "UserManagement";
         public const string AddNewClient = "AddNewClient";
@@ -29,6 +32,12 @@ namespace MunicipalDiscount.Classes
 
         /// <summary>
         /// All available permissions with Hebrew display names
+        ///
+        /// Users and permissions are granted in MonicipalYBD's permissions screen
+        /// only — the three apps are one system, and this app's own screen was
+        /// removed. That screen lists these keys from its own copy
+        /// (PermissionManager.Discount there), so a key added here must be added
+        /// there too, or nobody can be given it.
         /// </summary>
         public static readonly Dictionary<string, string> AllPermissions = new Dictionary<string, string>
         {
@@ -38,7 +47,7 @@ namespace MunicipalDiscount.Classes
             { MinimumWage, "עדכון שכר מינימום" },
             { DiscountEligibility, "בדיקת זכאות להנחה" },
             { AddNewClient, "הוספת לקוח חדש" },
-            { CopyDiscounts, "העתקת קודי הנחה" },
+            { CopyDiscounts, "קליטת קודים ותעריפים מאקסל" },
             { UserManagement, "ניהול משתמשים והרשאות" },
 
             { Parameters, "ניהול פרמטרים" },
@@ -52,6 +61,9 @@ namespace MunicipalDiscount.Classes
 
         /// <summary>
         /// תפקידים — חבילות הרשאות מוכנות, לא עמודה בטבלה.
+        ///
+        /// Not used since the permissions screen moved to MonicipalYBD, which has
+        /// no "החל תפקיד" yet; kept as the definition to port there.
         ///
         /// A role is a starting point, not a constraint: applying one ticks its
         /// permissions and the administrator can then adjust any of them for that

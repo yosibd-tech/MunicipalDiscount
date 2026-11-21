@@ -8,87 +8,27 @@ using MunicipalDiscount.Classes;
 
 namespace MunicipalDiscount
 {
-    public class LoginForm : XtraForm
+    /// <summary>
+    /// מסך הכניסה. הפריסה ב-LoginForm.Designer.cs וניתנת לעריכה בדיזיינר;
+    /// כאן רק בדיקת המשתמש מול tbUsers.
+    /// </summary>
+    public partial class LoginForm : XtraForm
     {
-        private TextEdit txtUsername;
-        private TextEdit txtPassword;
-        private SimpleButton btnLogin;
-        private SimpleButton btnCancel;
-        private LabelControl lblUsername;
-        private LabelControl lblPassword;
-        private LabelControl lblTitle;
-
         public int LoggedInUserId { get; private set; }
         public string LoggedInIdentityCard { get; private set; }
         public string LoggedInFullName { get; private set; }
 
         public LoginForm()
         {
-            InitializeDialog();
-        }
+            InitializeComponent();
 
-        private void InitializeDialog()
-        {
-            this.Text = "כניסה למערכת";
-            this.Size = new Size(380, 250);
-            this.StartPosition = FormStartPosition.CenterScreen;
-            this.RightToLeft = RightToLeft.Yes;
-            this.RightToLeftLayout = true;
-            this.FormBorderStyle = FormBorderStyle.FixedDialog;
-            this.MaximizeBox = false;
-            this.MinimizeBox = false;
-            this.IconOptions.SvgImage = MunicipalDiscount.Classes.AppIcons.Login;
-            this.IconOptions.SvgImageSize = new System.Drawing.Size(32, 32);
-            this.IconOptions.ShowIcon = true;
+            // הסמל נקבע בקוד כמו בשאר הטפסים — AppIcons הוא המקור היחיד שלו
+            IconOptions.SvgImage = AppIcons.Login;
+            IconOptions.SvgImageSize = new Size(32, 32);
+            IconOptions.ShowIcon = true;
 
-            lblTitle = new LabelControl();
-            lblTitle.Text = "ניהול הנחות - כניסה למערכת";
-            lblTitle.Font = new Font("Tahoma", 14F, FontStyle.Bold);
-            lblTitle.ForeColor = ThemeHelper.PrimaryColor;
-            lblTitle.AutoSizeMode = LabelAutoSizeMode.None;
-            lblTitle.Size = new Size(340, 30);
-            lblTitle.Location = new Point(10, 15);
-            lblTitle.Appearance.TextOptions.HAlignment = DevExpress.Utils.HorzAlignment.Center;
-
-            lblUsername = new LabelControl();
-            lblUsername.Text = "שם משתמש:";
-            lblUsername.Font = new Font("Tahoma", 10F);
-            lblUsername.Location = new Point(290, 60);
-
-            txtUsername = new TextEdit();
-            txtUsername.Location = new Point(50, 58);
-            txtUsername.Size = new Size(220, 24);
-            txtUsername.Properties.Appearance.Font = new Font("Tahoma", 10F);
-
-            lblPassword = new LabelControl();
-            lblPassword.Text = "סיסמה:";
-            lblPassword.Font = new Font("Tahoma", 10F);
-            lblPassword.Location = new Point(290, 100);
-
-            txtPassword = new TextEdit();
-            txtPassword.Location = new Point(50, 98);
-            txtPassword.Size = new Size(220, 24);
-            txtPassword.Properties.Appearance.Font = new Font("Tahoma", 10F);
-            txtPassword.Properties.PasswordChar = '*';
-
-            btnLogin = new SimpleButton();
-            btnLogin.Text = "כניסה";
-            btnLogin.Location = new Point(170, 150);
-            btnLogin.Size = new Size(100, 35);
-            btnLogin.Appearance.Font = new Font("Tahoma", 10F, FontStyle.Bold);
-            btnLogin.Click += BtnLogin_Click;
-
-            btnCancel = new SimpleButton();
-            btnCancel.Text = "ביטול";
-            btnCancel.Location = new Point(50, 150);
-            btnCancel.Size = new Size(100, 35);
-            btnCancel.Appearance.Font = new Font("Tahoma", 10F);
-            btnCancel.Click += (s, e) => { this.DialogResult = DialogResult.Cancel; this.Close(); };
-
-            this.Controls.AddRange(new Control[] { lblTitle, lblUsername, txtUsername, lblPassword, txtPassword, btnLogin, btnCancel });
-
-            this.AcceptButton = btnLogin;
-            this.CancelButton = btnCancel;
+            // כניסה / ביטול — הסמלים לפי הכיתוב, כמו בשאר הטפסים
+            AppIcons.ApplyToButtons(this);
         }
 
         private void BtnLogin_Click(object sender, EventArgs e)
@@ -148,11 +88,6 @@ namespace MunicipalDiscount
                 XtraMessageBox.Show($"שגיאה בחיבור למסד נתונים:\n{ex.Message}", "שגיאה",
                     MessageBoxButtons.OK, MessageBoxIcon.Error);
             }
-        }
-
-        private void InitializeComponent()
-        {
-
         }
     }
 }

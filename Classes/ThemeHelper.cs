@@ -22,6 +22,8 @@ namespace MunicipalDiscount
         public static void ApplyTheme(Form form)
         {
             ApplyToControls(form.Controls);
+            // every button (and a screen's own ribbon) gets its icon by caption
+            MunicipalDiscount.Classes.AppIcons.ApplyToButtons(form);
         }
 
         private static void ApplyToControls(Control.ControlCollection controls)

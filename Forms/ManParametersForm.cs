@@ -392,7 +392,7 @@ namespace MunicipalDiscount
 
             if (skipped.Count > 0)
                 XtraMessageBox.Show(
-                    $"הנתיבים הבאים אינם תחת {FolderNames.Root} ולכן לא נוצרו:\n\n" +
+                    $"הנתיבים הבאים אינם תחת {FolderNames.RootsText} ולכן לא נוצרו:\n\n" +
                     string.Join(Environment.NewLine, skipped),
                     "נתיב מחוץ לתחום", MessageBoxButtons.OK, MessageBoxIcon.Warning);
 

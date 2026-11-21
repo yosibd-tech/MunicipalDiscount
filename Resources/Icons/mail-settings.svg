@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32">
+  <style type="text/css">.Blue{fill:#1177D7;}.Yellow{fill:#FFB115;}.Red{fill:#D11C1C;}.Green{fill:#039C23;}.Black{fill:#727272;}.White{fill:#FFFFFF;}.st0{opacity:0.5;}.st1{opacity:0.75;}</style>
+<rect class="Blue" x="2" y="8" width="21" height="15" rx="2"/>
+<path d="M2 10 L12.5 18 L23 10" fill="none" stroke="#FFFFFF" stroke-width="1.5"/>
+<g class="Black"><circle cx="25" cy="24" r="5.5"/><rect x="24" y="17.8" width="2" height="2.6"/><rect x="24" y="27.6" width="2" height="2.6"/><rect x="18.8" y="23" width="2.6" height="2"/><rect x="28.6" y="23" width="2.6" height="2"/></g>
+<circle class="White" cx="25" cy="24" r="2.2"/>
+</svg>

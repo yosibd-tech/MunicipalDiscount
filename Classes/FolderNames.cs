@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -16,9 +16,19 @@ namespace MunicipalDiscount.Classes
     /// </summary>
     public static class FolderNames
     {
-        // Only folders under this root are ever auto-created — a guard so a
-        // mistyped path in the table can't create folders elsewhere.
+        // Only folders under these roots are ever auto-created — a guard so a
+        // mistyped path in the table can't create folders elsewhere. The app
+        // and the protected population registry stay in Root; the folders the
+        // manager works with every day - imports, helper files, reports - are
+        // in WorkRoot, in their own profile beside Downloads where the
+        // municipal system saves its files (user, 2026-11-02).
         public const string Root = @"C:\MunicipalDiscount";
+        public static readonly string WorkRoot = Path.Combine(
+            Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), "MunicipalDiscount");
+        private static readonly string[] Roots = { Root, WorkRoot };
+
+        /// <summary>Both roots, for messages.</summary>
+        public static string RootsText => Root + " / " + WorkRoot;
 
         /// <summary>
         /// Called once at startup. Reads the folder rows from tbMainParameters,
@@ -49,6 +59,14 @@ namespace MunicipalDiscount.Classes
             // Hebrew name are no longer optional.
             try { EnsureFolderUnderRoot(ManParameters.ReportsPath, "דוחות"); }
             catch { /* never block startup on a single folder */ }
+
+            // Same for the movements file of the request-dates import.
+            try { EnsureFolderUnderRoot(ManParameters.RequestDatesPath, ManParameters.RequestDatesHebrewName); }
+            catch { /* never block startup on a single folder */ }
+
+            // The work root itself, named like the app in Explorer.
+            try { EnsureFolderUnderRoot(WorkRoot, "ניהול הנחות"); }
+            catch { /* never block startup on a single folder */ }
         }
 
         private static List<(string path, string hebrewName)> LoadFolderRows()
@@ -77,17 +95,20 @@ namespace MunicipalDiscount.Classes
         }
 
         /// <summary>
-        /// True when the path would actually be managed - i.e. it resolves to a
-        /// location under <see cref="Root"/>. Callers use this to tell the user
-        /// a path is out of scope instead of letting it be ignored in silence.
+        /// True when the path would actually be managed - i.e. it resolves to
+        /// one of the roots or a location under one. Callers use this to tell
+        /// the user a path is out of scope instead of letting it be ignored in
+        /// silence.
         /// </summary>
         public static bool IsUnderRoot(string path)
         {
             if (string.IsNullOrWhiteSpace(path)) return false;
             try
             {
-                return Path.GetFullPath(path)
-                    .StartsWith(Path.GetFullPath(Root), StringComparison.OrdinalIgnoreCase);
+                // Trailing \ on both, so C:\MunicipalDiscountX is not "under" the root
+                string full = Path.GetFullPath(path).TrimEnd('\\') + "\\";
+                return Roots.Any(r => full.StartsWith(
+                    Path.GetFullPath(r).TrimEnd('\\') + "\\", StringComparison.OrdinalIgnoreCase));
             }
             catch { return false; }   // malformed path
         }
@@ -149,18 +170,14 @@ namespace MunicipalDiscount.Classes
 
         /// <summary>
         /// Creates <paramref name="path"/> only when it resolves to a location
-        /// under <see cref="Root"/>; paths outside are ignored. Writes a
+        /// under one of the roots; paths outside are ignored. Writes a
         /// desktop.ini so Explorer shows <paramref name="hebrewDisplayName"/>.
         /// </summary>
         private static void EnsureFolderUnderRoot(string path, string hebrewDisplayName)
         {
-            if (string.IsNullOrEmpty(path)) return;
+            if (!IsUnderRoot(path)) return;
 
             string fullPath = Path.GetFullPath(path);
-            string fullRoot = Path.GetFullPath(Root);
-
-            if (!fullPath.StartsWith(fullRoot, StringComparison.OrdinalIgnoreCase))
-                return;
 
             Directory.CreateDirectory(fullPath);
 

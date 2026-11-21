@@ -159,45 +159,47 @@ namespace MunicipalDiscount.Classes
 
             using (SqlConnection conn = new SqlConnection(connectionString))
             {
-                // One row per request. The rate is the version that was in force
-                // on the request's own date, so a code that changed mid-year no
-                // longer re-judges a decision taken before the change.
+                // ONE ROW PER ASSET (client + asset + year), not per request.
                 //
-                // The legal amount is always computed here, at run time, from the
-                // rate in force on the request's own date — that is what
-                // ActualDiscountAmount is measured against, and the difference
-                // between the two is the illegal discount.
+                // The municipal file has a line per code, and a later line can
+                // correct an earlier one: client 29131968 has 780 −2,771.4 and 770
+                // +346.8, a net 2,424.6 = exactly the legal 70%. Judged line by
+                // line, the 780 line alone looked 346.6 over the limit, and
+                // ABS() turned the +346.8 charge-back into a "discount". So:
+                //   - actual discount = −SUM(ActualDiscountAmount) over all the
+                //     asset's lines, signed (discounts are negative in the file);
+                //   - legal discount  = the highest legal amount among the asset's
+                //     codes (the code that governs the asset), each computed from
+                //     the rate version in force on that line's own date;
+                //   - illegal         = actual − legal.
                 //
-                // ComputedDiscount and EntitledDiscountPercent travel alongside it
-                // rather than replacing it: they are what the eligibility check
-                // decided for this citizen, so a gap between them and the run-time
-                // figure marks a ruling that departed from the code's book rate.
+                // The rate columns (max area, %s) are those of the governing code;
+                // the code and description columns list every code on the asset,
+                // governing code first. EntitledDiscountPercent is the highest the
+                // check set; ComputedDiscount is the sum the check computed.
                 //
-                // The GroupCode aggregation is gone: it grouped codes that share a
-                // GroupCode and took MAX of each rate, but GroupCode is a copy of
-                // MunicipalDiscountCode in the data, so it only obscured the join.
-                //
-                // Column order is unchanged — ExportToExcel writes the columns in
-                // order against the fixed Headers array.
+                // Column order is unchanged — ExportToExcel, ExportToPdf and
+                // GenerateLetters write the columns in order against the fixed
+                // Headers array.
                 string query = @"
-                    SELECT * FROM (
+                    WITH lines AS (
                         SELECT
+                            r.YearlyDiscountId,
                             r.MunicipalDiscountCode,
                             rate.DiscountName,
-                            c.ClientNumber,
-                            c.ClientName,
-                            y.AssetNumber,
-                            y.AssetSize     AS CurrentYearAssetSize,
                             rate.MaximumArea,
-                            y.AnnualBilling AS CurrentYearBlling,
                             rate.DiscountPercent,
                             rate.MaximumDiscount,
                             eff.EffectiveRate,
                             r.EntitledDiscountPercent,
-                            legal.LegalDiscountAmount,
                             r.ComputedDiscount,
-                            ABS(ISNULL(r.ActualDiscountAmount, 0)) AS ActualCurrentYearDiscount,
-                            ABS(ISNULL(r.ActualDiscountAmount, 0)) - legal.LegalDiscountAmount AS IllegalDiscount
+                            ISNULL(r.ActualDiscountAmount, 0) AS Amount,
+                            legal.LegalDiscountAmount,
+                            -- 1 = the governing code: the one allowing the most
+                            ROW_NUMBER() OVER (PARTITION BY r.YearlyDiscountId
+                                               ORDER BY legal.LegalDiscountAmount DESC,
+                                                        eff.EffectiveRate DESC,
+                                                        r.MunicipalDiscountCode) AS rn
                         FROM tbDiscountRequests r
                         INNER JOIN tbYearlyDiscounts y ON y.ID = r.YearlyDiscountId
                         INNER JOIN tbClients        c ON c.ID = y.ClientId
@@ -237,10 +239,44 @@ namespace MunicipalDiscount.Classes
                                    END AS LegalDiscountAmount
                         ) legal
                         WHERE y.Year_ = @year
-                    ) rpt
-                    WHERE rpt.IllegalDiscount > 0
-                      AND rpt.IllegalDiscount >= rpt.CurrentYearBlling * 0.02
-                    ORDER BY rpt.MunicipalDiscountCode, rpt.ClientNumber";
+                    ),
+                    assets AS (
+                        SELECT
+                            YearlyDiscountId,
+                            STRING_AGG(CAST(MunicipalDiscountCode AS nvarchar(10)), N', ')
+                                WITHIN GROUP (ORDER BY rn) AS Codes,
+                            STRING_AGG(DiscountName, N' + ')
+                                WITHIN GROUP (ORDER BY rn) AS Names,
+                            MAX(EntitledDiscountPercent) AS EntitledDiscountPercent,
+                            SUM(ComputedDiscount)        AS ComputedDiscount,
+                            -SUM(Amount)                 AS NetDiscount
+                        FROM lines
+                        GROUP BY YearlyDiscountId
+                    )
+                    SELECT
+                        a.Codes         AS MunicipalDiscountCode,
+                        a.Names         AS DiscountName,
+                        c.ClientNumber,
+                        c.ClientName,
+                        y.AssetNumber,
+                        y.AssetSize     AS CurrentYearAssetSize,
+                        g.MaximumArea,
+                        y.AnnualBilling AS CurrentYearBlling,
+                        g.DiscountPercent,
+                        g.MaximumDiscount,
+                        g.EffectiveRate,
+                        a.EntitledDiscountPercent,
+                        g.LegalDiscountAmount,
+                        a.ComputedDiscount,
+                        a.NetDiscount                         AS ActualCurrentYearDiscount,
+                        a.NetDiscount - g.LegalDiscountAmount AS IllegalDiscount
+                    FROM assets a
+                    INNER JOIN lines g ON g.YearlyDiscountId = a.YearlyDiscountId AND g.rn = 1
+                    INNER JOIN tbYearlyDiscounts y ON y.ID = a.YearlyDiscountId
+                    INNER JOIN tbClients        c ON c.ID = y.ClientId
+                    WHERE a.NetDiscount - g.LegalDiscountAmount > 0
+                      AND a.NetDiscount - g.LegalDiscountAmount >= y.AnnualBilling * 0.02
+                    ORDER BY g.MunicipalDiscountCode, c.ClientNumber";
 
                 SqlDataAdapter adapter = new SqlDataAdapter(query, conn);
                 adapter.SelectCommand.Parameters.Add("@year", SqlDbType.Int).Value = reportYear;

@@ -6,6 +6,7 @@
     <Nullable>enable</Nullable>
     <UseWindowsForms>true</UseWindowsForms>
     <ImplicitUsings>enable</ImplicitUsings>
+    <ApplicationIcon>Resources\Icons\app\app_icon.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>
@@ -23,7 +24,9 @@
   </ItemGroup>
 
   <ItemGroup>
-    <EmbeddedResource Include="Assets\Icons\*.svg" />
+    <!-- The icon set (as in MonicipalYBD), read by Classes\AppIcons.cs by file name. -->
+    <EmbeddedResource Include="Resources\Icons\*.svg" LogicalName="Icons.%(Filename)%(Extension)" />
+    <EmbeddedResource Include="Resources\Icons\app\app_icon.ico" LogicalName="Icons.app_icon.ico" />
   </ItemGroup>
 
   <!-- The import scripts ship with the application. They used to be left

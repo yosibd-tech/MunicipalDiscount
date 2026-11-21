@@ -636,6 +636,8 @@ namespace MunicipalDiscount
         #region Event Handlers
         private void btnSave_Click(object sender, EventArgs e)
         {
+            // A ribbon button does not take the focus: commit the box being typed in.
+            Validate();
             SaveRecord();
         }
 
