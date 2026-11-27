@@ -455,10 +455,26 @@ namespace MunicipalDiscount
 
         #endregion
 
+        // The eligibility check is the web site's page only (user, 2026-11-27):
+        // the desktop form was removed, and this button opens the page in the
+        // browser. The site asks for its own login, as it does for every worker.
         private void barBtnDiscountEligibility_ItemClick(object sender, ItemClickEventArgs e)
         {
             if (!CheckPermission(PermissionManager.DiscountEligibility)) return;
-            OpenChildForm<DiscountEligibilityChecks>(true);  // Allow multiple instances
+
+            string url = ManParameters.WebSiteUrl.TrimEnd('/') + "/eligibility";
+            try
+            {
+                System.Diagnostics.Process.Start(
+                    new System.Diagnostics.ProcessStartInfo(url) { UseShellExecute = true });
+            }
+            catch (Exception ex)
+            {
+                XtraMessageBox.Show(this,
+                    $"לא ניתן לפתוח את האתר בדפדפן:\n{url}\n\n{ex.Message}\n\n" +
+                    "את הכתובת אפשר לתקן בפרמטרים (WebSiteUrl).",
+                    "בדיקת זכאות להנחה", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            }
         }
         /// <summary>
         /// The workbook of everything the billing file changed that a worker has to

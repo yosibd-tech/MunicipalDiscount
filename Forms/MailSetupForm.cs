@@ -39,6 +39,7 @@ namespace MunicipalDiscount
         private void MailSetupForm_Load(object sender, EventArgs e)
         {
             ThemeHelper.ApplyTheme(this);
+            FormSizeHelper.Register(this);
             this.IconOptions.SvgImage = AppIcons.Parameters;
             this.IconOptions.SvgImageSize = new Size(32, 32);
             this.IconOptions.ShowIcon = true;

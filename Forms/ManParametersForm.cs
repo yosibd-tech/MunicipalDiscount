@@ -28,6 +28,8 @@ namespace MunicipalDiscount
         private void ManParametersForm_Load(object sender, EventArgs e)
         {
             ThemeHelper.ApplyTheme(this);
+            FormSizeHelper.Register(this);
+            GridLayoutHelper.Track(this, gridView, "ManParametersForm");
             this.IconOptions.SvgImage = AppIcons.Parameters;
             this.IconOptions.SvgImageSize = new System.Drawing.Size(32, 32);
             this.IconOptions.ShowIcon = true;

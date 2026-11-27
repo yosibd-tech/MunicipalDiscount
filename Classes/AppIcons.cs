@@ -102,7 +102,6 @@ namespace MunicipalDiscount.Classes
         private static readonly Dictionary<string, string> ByButton = new()
         {
             ["frMemoEdit.btnCancel"] = "close",                       // caption turns to ביטול while editing
-            ["DiscountEligibilityChecks.btnAddNewClient"] = "add-client", // caption is just "+"
         };
 
         // Caption → icon. Captions are compared with the spaces and line breaks

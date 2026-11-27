@@ -57,6 +57,9 @@ namespace MunicipalDiscount
 
             InitializeComponent();
             ThemeHelper.ApplyTheme(this);
+            FormSizeHelper.Register(this);
+            GridLayoutHelper.Track(this, gridView, "RequestDateForm_gridView");
+            GridLayoutHelper.Track(this, gridViewSaved, "RequestDateForm_gridViewSaved");
 
             // הכותרת נקבעת בדיזיינר, וכאן רק נוספת לה השנה — כך שינוי הניסוח
             // בדיזיינר נשמר ואינו נדרס.

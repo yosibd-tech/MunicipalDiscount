@@ -109,6 +109,8 @@ namespace MunicipalDiscount
         private void AdminForm_Load(object sender, EventArgs e)
         {
             ThemeHelper.ApplyTheme(this);
+            FormSizeHelper.Register(this);
+            GridLayoutHelper.Track(this, viewChecks, "AdminForm");
             this.IconOptions.SvgImage = AppIcons.Parameters;
             this.IconOptions.SvgImageSize = new Size(32, 32);
             this.IconOptions.ShowIcon = true;

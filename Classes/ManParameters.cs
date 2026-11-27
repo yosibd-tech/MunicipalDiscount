@@ -51,6 +51,13 @@ namespace MunicipalDiscount.Classes
         public const string RequestDatesHebrewName = "יבוא קובץ תנועות הנחות מבחן הכנסה";
         public static string RequestDatesPath { get; private set; } = DefaultRequestDatesPath;
 
+        // The web site, written by the installer (WebSiteUrl). The eligibility
+        // check lives only there now (2026-11-27): the ribbon button opens its
+        // page in the browser. Without the row - a machine installed before
+        // that, or this development PC - the site on this computer's default port.
+        public const string DefaultWebSiteUrl = "http://localhost:5000/";
+        public static string WebSiteUrl { get; private set; } = DefaultWebSiteUrl;
+
         public static int DiscountExcelHeaderRowNum { get; private set; } = 1;
         public static int BllingExcelHeaderRowNum { get; private set; } = 1;
 
@@ -94,6 +101,9 @@ namespace MunicipalDiscount.Classes
                 string requestDates = Get(values, "RequestDatesPath");
                 if (!string.IsNullOrWhiteSpace(requestDates))
                     RequestDatesPath = requestDates;
+                string site = Get(values, "WebSiteUrl");
+                if (!string.IsNullOrWhiteSpace(site))
+                    WebSiteUrl = site.Trim();
                 DiscountExcelHeaderRowNum     = GetInt(values, "DiscountExcelHeaderRowNum", 1);
                 BllingExcelHeaderRowNum       = GetInt(values, "BllingExcelHeaderRowNum", 1);
             }

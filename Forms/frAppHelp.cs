@@ -18,6 +18,7 @@ namespace MunicipalDiscount
             // ThemeHelper.ApplyTheme is deliberately not called: it resets the
             // fonts of text boxes, and the help text's larger font is the point.
             AppIcons.ApplyToButtons(this);
+            FormSizeHelper.Register(this);
 
             IconOptions.SvgImage = AppIcons.Get("help");
             IconOptions.SvgImageSize = new Size(32, 32);

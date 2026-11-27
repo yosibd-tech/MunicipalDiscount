@@ -79,7 +79,6 @@ namespace MunicipalDiscount
         // Visible flag per column, so restoring it brought the retired percentage
         // and year columns back. A new name retires that file instead of fighting it.
         private static readonly string LayoutFilePath = Path.Combine(LayoutDir, "frDiscountsCodes_Layout_v2.xml");
-        private static readonly string FormStatePath = Path.Combine(LayoutDir, "frDiscountsCodes_FormState.txt");
 
         public frDiscountsCodes()
         {
@@ -159,7 +158,8 @@ namespace MunicipalDiscount
 
 
             this.FormClosing += frDiscountsCodes_FormClosing;
-            RestoreFormState();
+            // Size and position as every screen of both apps (FormSizeHelper).
+            FormSizeHelper.Register(this);
 
             LoadCategories();
             LoadData();
@@ -614,56 +614,6 @@ namespace MunicipalDiscount
             catch { }
         }
 
-        private void RestoreFormState()
-        {
-            try
-            {
-                if (!File.Exists(FormStatePath)) return;
-                var lines = File.ReadAllLines(FormStatePath);
-                if (lines.Length >= 5)
-                {
-                    var state = (FormWindowState)Enum.Parse(typeof(FormWindowState), lines[0]);
-                    if (state == FormWindowState.Maximized)
-                    {
-                        this.WindowState = FormWindowState.Maximized;
-                    }
-                    else
-                    {
-                        this.StartPosition = FormStartPosition.Manual;
-                        this.Left = int.Parse(lines[1]);
-                        this.Top = int.Parse(lines[2]);
-                        this.Width = int.Parse(lines[3]);
-                        this.Height = int.Parse(lines[4]);
-                        this.WindowState = FormWindowState.Normal;
-                    }
-                }
-            }
-            catch { }
-        }
-
-        private void SaveFormState()
-        {
-            try
-            {
-                if (!Directory.Exists(LayoutDir))
-                    Directory.CreateDirectory(LayoutDir);
-
-                var bounds = this.WindowState == FormWindowState.Normal
-                    ? this.Bounds
-                    : this.RestoreBounds;
-
-                File.WriteAllLines(FormStatePath, new[]
-                {
-                    this.WindowState.ToString(),
-                    bounds.Left.ToString(),
-                    bounds.Top.ToString(),
-                    bounds.Width.ToString(),
-                    bounds.Height.ToString()
-                });
-            }
-            catch { }
-        }
-
         private void frDiscountsCodes_FormClosing(object sender, FormClosingEventArgs e)
         {
             if (_isDirty)
@@ -683,7 +633,6 @@ namespace MunicipalDiscount
                 }
             }
             SaveGridLayout();
-            SaveFormState();
         }
 
         // ── Year filter — kept only because the designer wires the event ──

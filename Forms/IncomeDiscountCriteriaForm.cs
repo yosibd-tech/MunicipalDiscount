@@ -30,6 +30,8 @@ namespace MunicipalDiscount
         {
             InitializeComponent();
             ThemeHelper.ApplyTheme(this);
+            MunicipalDiscount.Classes.FormSizeHelper.Register(this);
+            MunicipalDiscount.Classes.GridLayoutHelper.Track(this, gridView1, "IncomeDiscountCriteriaForm");
             this.IconOptions.SvgImage = MunicipalDiscount.Classes.AppIcons.IncomeCriteria;
             this.IconOptions.SvgImageSize = new System.Drawing.Size(32, 32);
             this.IconOptions.ShowIcon = true;

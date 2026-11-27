@@ -23,6 +23,8 @@ namespace MunicipalDiscount
 
             InitializeComponent();
             ThemeHelper.ApplyTheme(this);
+            FormSizeHelper.Register(this);
+            GridLayoutHelper.Track(this, gridView1, "DiscountHeadersForm");
             this.IconOptions.SvgImage = MunicipalDiscount.Classes.AppIcons.DiscountHeaders;
             this.IconOptions.SvgImageSize = new System.Drawing.Size(32, 32);
             this.IconOptions.ShowIcon = true;

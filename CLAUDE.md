@@ -55,7 +55,6 @@ This is a **Windows Forms (.NET 8.0) desktop application** for managing municipa
 | `Classes/DatabaseConfig.cs` | Centralized SQL Server connection string |
 | `Classes/SessionData.cs` | Static session state (municipality, employee, year) |
 | `Classes/ThemeHelper.cs` | Recursive UI theme application |
-| `Classes/DiscountEligibilityReport.cs` | Report generation logic |
 | `Forms/MainForm.cs` | MDI parent with ribbon toolbar and session selectors |
 
 ### Database tables (primary)

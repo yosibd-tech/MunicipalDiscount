@@ -27,6 +27,7 @@ namespace MunicipalDiscount
             this.IconOptions.ShowIcon = true;
 
             ThemeHelper.ApplyTheme(this);
+            FormSizeHelper.Register(this);
         }
 
         private void btnEdit_Click(object sender, EventArgs e) => EnterEditMode();

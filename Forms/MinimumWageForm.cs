@@ -24,6 +24,8 @@ namespace MunicipalDiscount
         {
             LoadGrid();
             ThemeHelper.ApplyTheme(this);
+            FormSizeHelper.Register(this);
+            GridLayoutHelper.Track(this, gridView, "MinimumWageForm");
             this.IconOptions.SvgImage = MunicipalDiscount.Classes.AppIcons.MinimumWage;
             this.IconOptions.SvgImageSize = new System.Drawing.Size(32, 32);
             this.IconOptions.ShowIcon = true;

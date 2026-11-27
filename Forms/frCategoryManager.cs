@@ -32,6 +32,7 @@ namespace MunicipalDiscount
         private void frCategoryManager_Load(object sender, EventArgs e)
         {
             ThemeHelper.ApplyTheme(this);
+            FormSizeHelper.Register(this);
             this.IconOptions.SvgImage = AppIcons.CategoryManager;
             this.IconOptions.SvgImageSize = new System.Drawing.Size(32, 32);
             this.IconOptions.ShowIcon = true;
