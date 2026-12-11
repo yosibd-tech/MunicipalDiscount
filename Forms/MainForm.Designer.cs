@@ -123,6 +123,7 @@ namespace MunicipalDiscount
             barStaticUserName = new BarStaticItem();
             ribbonPageGroupSystem = new RibbonPageGroup();
             barButConnection = new BarButtonItem();
+            barButLicense = new BarButtonItem();
             ribbonPageGroupHelp = new RibbonPageGroup();
             barButHelp = new BarButtonItem();
             ribbonControl1 = new RibbonControl();
@@ -493,6 +494,7 @@ namespace MunicipalDiscount
             // 
             ribbonPageGroupSystem.ItemLinks.Add(barButAdmin);
             ribbonPageGroupSystem.ItemLinks.Add(barButConnection);
+            ribbonPageGroupSystem.ItemLinks.Add(barButLicense);
             ribbonPageGroupSystem.Name = "ribbonPageGroupSystem";
             // 
             // barButConnection
@@ -507,6 +509,13 @@ namespace MunicipalDiscount
             superToolTip8.Items.Add(toolTipItem8);
             barButConnection.SuperTip = superToolTip8;
             barButConnection.ItemClick += barButConnection_ItemClick;
+            // 
+            // barButLicense
+            // 
+            barButLicense.Caption = "רישיון";
+            barButLicense.Id = 206;
+            barButLicense.Name = "barButLicense";
+            barButLicense.ItemClick += barButLicense_ItemClick;
             // 
             // ribbonPageGroupHelp
             // 
@@ -548,9 +557,9 @@ namespace MunicipalDiscount
             // ribbonControl1
             // 
             ribbonControl1.ExpandCollapseItem.Id = 0;
-            ribbonControl1.Items.AddRange(new BarItem[] { ribbonControl1.ExpandCollapseItem, barStaticUserName, barEditYear, barBtnDiscountEligibility, barEditTargetYe, barButSysTables, barButDiscountCodes, barButCriterias, barButMinimumWage, barButParameters, barButAdmin, barButConnection, barButImportPreviouseYearData, barButImportCurrentYearData, barButReportPreviouseYear, barButReportCurrentYear, barButImportBilling, barButtonItem2, barButImportRequestDates, barEditImportPrevYear, barEditImportCurrYear, barEditImportBillingYear, barButMailSetup, barButHelp });
+            ribbonControl1.Items.AddRange(new BarItem[] { ribbonControl1.ExpandCollapseItem, barStaticUserName, barEditYear, barBtnDiscountEligibility, barEditTargetYe, barButSysTables, barButDiscountCodes, barButCriterias, barButMinimumWage, barButParameters, barButAdmin, barButConnection, barButImportPreviouseYearData, barButImportCurrentYearData, barButReportPreviouseYear, barButReportCurrentYear, barButImportBilling, barButtonItem2, barButImportRequestDates, barEditImportPrevYear, barEditImportCurrYear, barEditImportBillingYear, barButMailSetup, barButHelp, barButLicense });
             ribbonControl1.Location = new Point(0, 0);
-            ribbonControl1.MaxItemId = 205;
+            ribbonControl1.MaxItemId = 207;
             ribbonControl1.MdiMergeStyle = RibbonMdiMergeStyle.Never;
             ribbonControl1.MiniToolbars.Add(ribbonMiniToolbar1);
             ribbonControl1.MiniToolbars.Add(ribbonMiniToolbar2);
@@ -652,6 +661,7 @@ namespace MunicipalDiscount
         private RibbonPageGroup ribbonPageGroupHelp;
         private BarButtonItem barButHelp;
         private BarButtonItem barButConnection;
+        private BarButtonItem barButLicense;
         private RibbonPage ribbonPage2;
         private RibbonPageGroup ribbonPageGroup2;
         private RibbonPageGroup ribbonPageGroup1;

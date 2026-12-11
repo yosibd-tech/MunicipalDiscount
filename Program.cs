@@ -100,6 +100,13 @@ namespace MunicipalDiscount
                 break;
             }
 
+            // The license (GoSupport): one file per server for all three apps.
+            // Locked → the license screen, where a renewal file can be loaded;
+            // closing it without a valid license ends the app. Only package
+            // builds enforce it (LicenseGate.Enforced).
+            if (!LicenseGate.CheckInteractive(DatabaseConfig.ConnectionString))
+                return;
+
             // Parameters first: EnsureAll needs the configured folder paths,
             // and it used to run before they were ever read.
             ManParameters.Load();

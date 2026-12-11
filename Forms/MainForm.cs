@@ -128,6 +128,7 @@ namespace MunicipalDiscount
             // ראשי
             barButAdmin.ImageOptions.SvgImage = AppIcons.Get("system-check");
             barButConnection.ImageOptions.SvgImage = AppIcons.Get("db-connection");
+            barButLicense.ImageOptions.SvgImage = AppIcons.Get("approve-discount");
 
             // Imports: one icon each (they shared one Excel sheet from the resx,
             // in fixed colours that did not follow the skin)
@@ -1491,6 +1492,17 @@ namespace MunicipalDiscount
             XtraMessageBox.Show(
                 "ההגדרות נשמרו. יש להפעיל את התוכנה מחדש כדי שכל המסכים ישתמשו בחיבור החדש.",
                 "הגדרות חיבור", MessageBoxButtons.OK, MessageBoxIcon.Information);
+        }
+
+        /// <summary>
+        /// מצב הרישיון של השרת (GoSupport), טביעת האצבע וטעינת קובץ רישיון חדש.
+        /// פתוח לכל משתמש: אין בו שום הגדרה, ומי שמקבל את קובץ החידוש בדואר
+        /// אינו בהכרח מנהל המערכת.
+        /// </summary>
+        private void barButLicense_ItemClick(object sender, ItemClickEventArgs e)
+        {
+            using var form = new frLicense(lockMode: false, DatabaseConfig.ConnectionString);
+            form.ShowDialog(this);
         }
 
         /// <summary>

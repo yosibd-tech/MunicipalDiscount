@@ -50,6 +50,17 @@
     <PackageReference Include="System.Security.Cryptography.ProtectedData" Version="8.0.0" />
   </ItemGroup>
 
+  <!-- License check (GoSupportLicensing\LicenseCore). Enforced only in package
+       builds: build_install_package.ps1 passes -p:EnforceLicense=true; a plain
+       dotnet build (development) does not check. -->
+  <PropertyGroup Condition="'$(EnforceLicense)' == 'true'">
+    <DefineConstants>$(DefineConstants);ENFORCE_LICENSE</DefineConstants>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\GoSupportLicensing\LicenseCore\LicenseCore.csproj" />
+  </ItemGroup>
+
   <ItemGroup>
     <Folder Include="Database\" />
     <Folder Include="SqlScripts\" />
